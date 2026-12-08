@@ -80,6 +80,7 @@ async function send(to: string | undefined) {
   }).value!
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: process.env.SMTP_PORT === '465',
+    name: URL.canParse(process.env.BASE_URL ?? '') ? new URL(process.env.BASE_URL ?? '').hostname : undefined, // wie in app/lib/mail.ts
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
   })
   await transporter.sendMail({
