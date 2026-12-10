@@ -53,6 +53,8 @@ import { readRsvpNote, saveRsvpNote } from '../lib/rsvp-note'
 import { readShiftTiers, storedTiers, type ShiftTierInput } from '../lib/shift-helpers'
 import { assertReconfirmAllowed, readReconfirmSettings } from '../lib/reconfirm'
 import { resetReconfirmOnDateChange } from '../lib/reconfirm-store'
+import { customAnswersValue, customQuestionsOf, readCustomAnswers } from '../lib/custom-answers'
+import { RSVP_LIMITS } from '../lib/rsvp-input'
 
 
 /**
@@ -1049,6 +1051,9 @@ export async function updateAdminRsvp(formData: FormData) {
       drinksAlcohol: isAttending ? drinksAlcohol : null,
       additionalInfo: isAttending ? additionalInfo : null,
       bringingItem: isAttending ? bringingItem : null,
+      // Zusatzfragen wie beim Gast (positionsbasiert, nur bei Zusage) - nur, wenn das Formular sie zeigt. Ohne Meldungsweg
+      // hier: zu lange Antworten werden auf die Grenze gekürzt (das Feld begrenzt sie ohnehin).
+      ...(formData.has('customAnswersShown') ? { customAnswers: customAnswersValue(readCustomAnswers(formData, customQuestionsOf(existingRsvp.event.formConfig)).answers.map(a => a.slice(0, RSVP_LIMITS.text)), isAttending) } : {}),
       declineReason: isAttending || (existingRsvp.isMaybe && !endsMaybe) ? null : declineReason,
       ...(endsMaybe ? { isMaybe: false, maybeRemindAt: null, maybeRemindedAt: null } : {})
     }

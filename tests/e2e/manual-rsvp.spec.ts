@@ -217,3 +217,47 @@ test('Notiz: beim Eintragen und Bearbeiten, in Liste, Suche und CSV - nie auf de
   expect(await prisma.rsvpNote.count({ where: { rsvpId: rsvp.id } })).toBe(0)
   await page.close()
 })
+
+test('Zusatzfragen: beim Eintragen und Bearbeiten wie beim Gast - positionsbasiert, nur bei Zusage', async ({ browser }) => {
+  const owner = await createAccount('CREATOR')
+  const event = await createEvent(owner, {
+    date: new Date(Date.now() + 10 * DAY),
+    formConfig: JSON.stringify({ askEmail: false, askPhone: false, askDiet: false, askAlcohol: false, customQuestions: ['Lieblingsfarbe', 'Ankunftszeit'] })
+  })
+  const page = await pageFor(browser, owner)
+  await page.goto(`/admin/events/${event.id}/gaeste`)
+
+  const panel = page.getByTestId('manual-rsvp')
+  const open = async () => { if (!(await panel.evaluate(el => (el as HTMLDetailsElement).open))) await panel.getByText('+ Gast eintragen').click() }
+  await open()
+  await expect(panel.getByTestId('manual-custom-answers')).toBeVisible()
+  await panel.getByLabel('Lieblingsfarbe').fill('Grün')
+  await addGuest(page, { name: 'Zora Zusage', status: 'Zusage' })
+  await expect(page.getByTestId('manual-rsvp-saved')).toBeVisible()
+  const zora = await prisma.rsvp.findFirstOrThrow({ where: { eventId: event.id, participant: { name: 'Zora Zusage' } } })
+  expect(JSON.parse(zora.customAnswers!)).toEqual(['Grün', ''])
+  // Die Gästeliste zeigt die Antwort wie bei einer Antwort über das Formular
+  await expect(page.getByTestId('guest-row').filter({ hasText: 'Zora Zusage' })).toContainText('Grün')
+
+  // Absage: wie beim Gast keine Antworten gespeichert
+  await open()
+  await panel.getByLabel('Lieblingsfarbe').fill('Rot')
+  await addGuest(page, { name: 'Anja Absage', status: 'Absage' })
+  await expect(page.getByTestId('guest-row')).toHaveCount(2)
+  expect((await prisma.rsvp.findFirstOrThrow({ where: { eventId: event.id, participant: { name: 'Anja Absage' } } })).customAnswers).toBeNull()
+
+  // Zu lang: abgelehnt, nichts gespeichert
+  await open()
+  await panel.getByLabel('Ankunftszeit').evaluate((input: HTMLInputElement) => { input.removeAttribute('maxlength'); input.value = 'x'.repeat(1001) })
+  await addGuest(page, { name: 'Lars Lang', status: 'Zusage' })
+  await expect(page.getByRole('alert').filter({ hasText: 'zu lang' })).toBeVisible()
+  expect(await prisma.rsvp.count({ where: { eventId: event.id, participant: { name: 'Lars Lang' } } })).toBe(0)
+
+  // Bearbeiten: vorhandene Antworten stehen im Formular und lassen sich ändern
+  await page.goto(`/admin/edit-rsvp/${zora.id}`)
+  await expect(page.getByLabel('Lieblingsfarbe')).toHaveValue('Grün')
+  await page.getByLabel('Ankunftszeit').fill('19 Uhr')
+  await page.getByRole('button', { name: 'Änderungen speichern' }).click()
+  await expect(page).toHaveURL(`${BASE_URL}/admin/events/${event.id}/gaeste`)
+  expect(JSON.parse((await prisma.rsvp.findUniqueOrThrow({ where: { id: zora.id } })).customAnswers!)).toEqual(['Grün', '19 Uhr'])
+})

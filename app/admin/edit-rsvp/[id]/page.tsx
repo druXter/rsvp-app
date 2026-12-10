@@ -13,6 +13,7 @@ import { invitationCovers } from '../../../lib/invitation-store'
 import MenuSelects from '../../../ui/menu-selects'
 import AdminShell from '../../admin-shell'
 import { RSVP_NOTE_MAX } from '../../../lib/rsvp-note'
+import { customQuestionsOf, storedCustomAnswers } from '../../../lib/custom-answers'
 import { Badge, PageHeader, inputClass, SubmitButton } from '../../../ui/kit'
 
 
@@ -37,6 +38,8 @@ export default async function EditRsvpPage({ params }: { params: Promise<{ id: s
   const household = invitation && invitationCovers(invitation, rsvp.event) ? invitation : null
   const showCompanions = !household && rsvp.event.ticketCategories.length === 0 && (rsvp.event.maxCompanions > 0 || rsvp.persons.length > 0)
   const menu = await menuForForm(rsvp.event.id)
+  const questions = customQuestionsOf(rsvp.event.formConfig)
+  const answers = storedCustomAnswers(rsvp.customAnswers)
 
   return (
     <AdminShell user={user} width="narrow">
@@ -149,6 +152,19 @@ export default async function EditRsvpPage({ params }: { params: Promise<{ id: s
             <label htmlFor="bringingItem" className="block text-sm font-medium mb-1">Mitbringsel</label>
             <input id="bringingItem" type="text" name="bringingItem" defaultValue={rsvp.bringingItem || ''} className={inputClass} />
           </div>
+
+          {questions.length > 0 && (
+            <fieldset className="space-y-3" data-testid="edit-custom-answers">
+              <input type="hidden" name="customAnswersShown" value="1" />
+              <legend className="block text-sm font-medium mb-1">Zusatzfragen <span className="font-normal text-gray-500 dark:text-gray-400">(gespeichert bei Zusage)</span></legend>
+              {questions.map((question, i) => (
+                <div key={i}>
+                  <label htmlFor={`customAnswer-${i}`} className="block text-sm font-medium mb-1">{question}</label>
+                  <input id={`customAnswer-${i}`} type="text" name={`customAnswer_${i}`} defaultValue={answers[i] || ''} maxLength={1000} className={inputClass} />
+                </div>
+              ))}
+            </fieldset>
+          )}
 
           <div>
             <label htmlFor="additionalInfoOrDeclineReason" className="block text-sm font-medium mb-1">Anmerkungen (bei Zusage) / Grund (bei Absage)</label>

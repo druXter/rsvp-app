@@ -205,7 +205,8 @@ export default function DatenschutzPage() {
           <p className="mt-2">
             <strong>Von den Veranstalter:innen eingetragene Antworten:</strong> Hast du den Veranstalter:innen auf
             anderem Weg (z.B. persönlich oder am Telefon) zu-, ab- oder „vielleicht“ gesagt, können sie deine Antwort
-            selbst eintragen: deinen Namen und optional deine E-Mail-Adresse. Diese Daten stammen von den
+            selbst eintragen: deinen Namen, optional deine E-Mail-Adresse und deine Antworten auf die Zusatzfragen des
+            Termins. Diese Daten stammen von den
             Veranstalter:innen (Art. 14 DSGVO), wir verwenden sie wie eine selbst abgegebene Antwort nur zur Organisation
             der Veranstaltung und löschen sie mit ihr. Eine Mail (z.B. die Bestätigung mit Kalenderdatei oder die Bitte,
             deine Adresse zu bestätigen) schicken wir dir nur, wenn die Veranstalter:innen das beim Eintragen wählen.

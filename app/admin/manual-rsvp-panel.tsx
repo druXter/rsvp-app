@@ -4,10 +4,12 @@ import { SettingsError, SettingsForm } from './settings-form'
 import { formatEuro } from '../lib/payment-state'
 import { formatMaybeTime, defaultMaybeReminder, maybeAvailable } from '../lib/maybe'
 import { RSVP_NOTE_MAX } from '../lib/rsvp-note'
+import { customQuestionsOf } from '../lib/custom-answers'
 import { Disclosure, SubmitButton, hintClass, inputClass, labelClass } from '../ui/kit'
 
 type PanelEvent = Parameters<typeof maybeAvailable>[0] & {
   id: string
+  formConfig: string | null
   inviteOnly: boolean
   requireVerification: boolean
   series: { allowMaybe: boolean; requireVerification: boolean } | null
@@ -15,13 +17,14 @@ type PanelEvent = Parameters<typeof maybeAvailable>[0] & {
 
 /**
  * Reiter „Gäste“: eine Antwort von Hand eintragen (app/admin/manual-rsvp-actions.ts) - Name, Zusage/Vielleicht/
- * Absage, E-Mail. Die Adresse ist nur mit Haken bestätigt, eine Mail geht nur mit Haken raus. Nicht im Einladungsmodus
+ * Absage, E-Mail, Antworten auf die Zusatzfragen des Termins. Die Adresse ist nur mit Haken bestätigt, eine Mail geht nur mit Haken raus. Nicht im Einladungsmodus
  * (dort über Einladungen).
  */
 export default function ManualRsvpPanel({ event, categories }: { event: PanelEvent; categories: { id: string; label: string; priceCents: number }[] }) {
   if (event.inviteOnly) return null
   const requireVerification = event.series ? event.series.requireVerification : event.requireVerification
   const maybe = maybeAvailable(event)
+  const questions = customQuestionsOf(event.formConfig)
   return (
     <Disclosure className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800" testId="manual-rsvp">
       <summary className="cursor-pointer font-semibold text-gray-900 dark:text-gray-100">+ Gast eintragen</summary>
@@ -73,6 +76,17 @@ export default function ManualRsvpPanel({ event, categories }: { event: PanelEve
             {requireVerification ? ' Ohne bestätigte Adresse zählt eine Zusage erst nach der Bestätigung - die Mail dafür geht auch später unter „Details“ mit „erneut senden“.' : ''}
           </p>
         </div>
+        {questions.length > 0 && (
+          <fieldset className="space-y-3" data-testid="manual-custom-answers">
+            <legend className={labelClass}>Zusatzfragen (optional, gespeichert bei Zusage)</legend>
+            {questions.map((question, i) => (
+              <div key={i}>
+                <label htmlFor={`manual-customAnswer-${i}`} className={labelClass}>{question}</label>
+                <input id={`manual-customAnswer-${i}`} name={`customAnswer_${i}`} maxLength={1000} className={inputClass} />
+              </div>
+            ))}
+          </fieldset>
+        )}
         <div>
           <label htmlFor="manual-note" className={labelClass}>Notiz (nur für euch)</label>
           <input id="manual-note" name="adminNote" maxLength={RSVP_NOTE_MAX} placeholder="z. B. telefonisch zugesagt" className={inputClass} />

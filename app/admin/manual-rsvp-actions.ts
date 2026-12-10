@@ -20,6 +20,7 @@ import { generatePaymentReference, syncPaymentDue } from '../lib/payment'
 import { savePersons } from '../lib/rsvp-submission'
 import { readRsvpNote } from '../lib/rsvp-note'
 import { notifyLinkedToolsOfRsvps } from '../lib/linked-tools-notify'
+import { customAnswersValue, customQuestionsOf, readCustomAnswers } from '../lib/custom-answers'
 import type { SettingsState } from './actions'
 
 export async function addManualRsvp(_state: SettingsState, formData: FormData): Promise<SettingsState> {
@@ -36,6 +37,8 @@ export async function addManualRsvp(_state: SettingsState, formData: FormData): 
   try {
     const input = readManualRsvp(formData)
     const note = readRsvpNote(formData)
+    const custom = readCustomAnswers(formData, customQuestionsOf(event.formConfig))
+    if (custom.tooLong) throw new InputError(custom.tooLong)
     if (event.inviteOnly) throw new InputError('Im Einladungsmodus kommen Gäste über Einladungen dazu.')
     const isAttending = input.status === 'yes'
     const isMaybe = input.status === 'maybe'
@@ -80,6 +83,8 @@ export async function addManualRsvp(_state: SettingsState, formData: FormData): 
         ticketCategoryId: category?.id ?? null,
         amountCents,
         paymentReference: amountCents ? generatePaymentReference(event.slug) : null,
+        // Zusatzfragen wie beim Gast: positionsbasiert, nur bei Zusage
+        customAnswers: customAnswersValue(custom.answers, isAttending),
         // Interne Notiz ("telefonisch zugesagt") - nur für die Verwaltung (app/lib/rsvp-note.ts)
         ...(note ? { note: { create: { text: note } } } : {})
       }
