@@ -39,6 +39,11 @@ export const TEST_WICHTELN_BASE_URL = `http://127.0.0.1:${WICHTELN_PORT}`
 // Weiterleitung mit dem signierten Link (tests/e2e/infopage.spec.ts), Webhooks dorthin scheitern still.
 export const TEST_STARTSEITE_SECRET = 'e2e-startseite-secret-0123456789abcdef01'
 export const TEST_STARTSEITE_BASE_URL = 'http://127.0.0.1:3112'
+// Live-Ticker (app/lib/ticker.ts): eigenes Secret und ein Origin, unter dem tests/e2e/ticker.spec.ts einen Schein-Ticker
+// startet, der die Meldungen zu Kommen und Gehen mitschreibt und „Im Ticker anlegen“ beantwortet.
+export const TEST_TICKER_SECRET = 'e2e-ticker-secret-0123456789abcdef012345'
+export const TICKER_PORT = 3113
+export const TEST_TICKER_BASE_URL = `http://127.0.0.1:${TICKER_PORT}`
 // Origin des Abstimmungstools für die Terminabstimmung (app/lib/poll-date.ts): Dort läuft in den
 // Tests nichts - rsvp-app prüft nur, ob eine pollUrl zu diesem Origin gehört. Ausgehende
 // Zu-/Absage-Meldungen dorthin scheitern sofort (best-effort, siehe app/lib/poll-notify.ts).
@@ -92,6 +97,8 @@ const SERVER_ENV: Record<string, string> = {
   WICHTELN_BASE_URL: TEST_WICHTELN_BASE_URL,
   STARTSEITE_SECRET: TEST_STARTSEITE_SECRET,
   STARTSEITE_BASE_URL: TEST_STARTSEITE_BASE_URL,
+  TICKER_SECRET: TEST_TICKER_SECRET,
+  TICKER_BASE_URL: TEST_TICKER_BASE_URL,
   // Anbieter nur für Teilnehmendenkonten: SUITE_TRUSTED_APPS bleibt leer, Verwaltungskonten
   // werden also für niemanden bestätigt; als Empfänger (SUITE_IDPS) ist nichts eingerichtet.
   SUITE_SIGNING_KEY: TEST_SUITE_SIGNING_KEY,

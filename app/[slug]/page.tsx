@@ -37,6 +37,8 @@ import { isConfirmedRsvp } from '../lib/linked-tools'
 import ReconfirmBox from '../ui/reconfirm-box'
 import InfoPageBox from '../ui/info-page-box'
 import { infoPageLinkOf } from '../lib/infopage'
+import { tickerLinkOf } from '../lib/ticker'
+import TickerBanner from '../ui/ticker-banner'
 
 
 type PublicRsvp = Prisma.RsvpGetPayload<{
@@ -220,6 +222,9 @@ export default async function EventPage({
         {lostFoundVisible(event, existingRsvp) && <LostFoundBanner url={event.lostFoundUrl!} className="mb-4" />}
         {assemblyLinkVisible(event, existingRsvp, participant && 'isVerified' in participant ? { isVerified: !!participant.isVerified } : null, event.requireVerification) && <AssemblyBanner eventId={event.id} editToken={token} className="mb-4" />}
         {feedbackLinkVisible(event, existingRsvp, participant && 'isVerified' in participant ? { isVerified: !!participant.isVerified } : null, event.requireVerification) && <FeedbackBanner eventId={event.id} editToken={token} className="mb-4" />}
+
+        {/* Live-Ticker: nur ein Link; mit Namen-Freigabe ein Hinweis darunter */}
+        {tickerLinkOf(event) && <TickerBanner url={tickerLinkOf(event)!.url} names={event.trackPresence && event.tickerNames} className="mb-4" />}
 
         {/* Infos für Gäste (Idee L38): Seite mit Gäste-Bereich in der Startseite, nur für Zusagen, die zählen */}
         {infoPageLinkOf(event) && existingRsvp && participant && 'id' in participant && isConfirmedRsvp(existingRsvp, participant, event.requireVerification) && (

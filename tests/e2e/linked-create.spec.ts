@@ -64,8 +64,8 @@ test('Im Zeitplan anlegen: Nachricht mit Titel, Datum und Konto, Link eingetrage
   await openLinks(page, event.id)
 
   await page.getByRole('button', { name: 'Im Zeitplan anlegen' }).click()
-  await expect(page.getByText('In Zeitplan angelegt und verknüpft')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'In Zeitplan öffnen' })).toHaveAttribute('href', `${TIMELINE}/admin/events/cmzeitplan123456`)
+  await expect(page.getByText('Im Zeitplan angelegt und verknüpft')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Im Zeitplan öffnen' })).toHaveAttribute('href', `${TIMELINE}/admin/events/cmzeitplan123456`)
   await expect(page.locator('#timelineUrl')).toHaveValue(`${TIMELINE}/rsvp/cmzeitplan123456`)
   // Verknüpft: kein Knopf mehr
   await expect(page.getByRole('button', { name: 'Im Zeitplan anlegen' })).toHaveCount(0)
@@ -150,7 +150,7 @@ test('Vorhandenes Event im Tool (linked) wird nur nach Bestätigung genau dieses
   replies.timeline = m => (m.kind === LINKED_CREATE ? created(TIMELINE, 'cmneuangelegt12') : { status: 'ready' })
   await openLinks(page, event.id)
   await page.getByRole('button', { name: 'Im Zeitplan anlegen' }).click()
-  await expect(page.getByText('In Zeitplan angelegt und verknüpft')).toBeVisible()
+  await expect(page.getByText('Im Zeitplan angelegt und verknüpft')).toBeVisible()
 
   // Das Tool meldet beim Anlegen ein schon vorhandenes Event (z.B. eins, das sich ein anderes Konto selbst mit dem
   // Termin verknüpft hat): nichts gespeichert, Hinweis.

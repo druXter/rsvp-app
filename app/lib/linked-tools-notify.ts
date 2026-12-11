@@ -70,7 +70,9 @@ const RSVP_CHANGE: Record<ToolType, ((input: ChangeInput) => string) | null> = {
   // Nur ein Anstoß - Wichteln holt danach selbst die Gästeliste (app/lib/wichteln.ts)
   wichteln: wichtelnRsvpChange,
   // Wie der Zeitplan: nur Kennungen, attending false beendet den Gäste-Bereich dort (app/lib/infopage.ts)
-  infopage: infoPageRsvpChange
+  infopage: infoPageRsvpChange,
+  // Der Ticker bekommt keine Zusagen, nur Kommen und Gehen (app/lib/ticker.ts)
+  ticker: null
 }
 
 export type Delivery = { url: string; body: string }

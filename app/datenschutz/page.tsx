@@ -5,6 +5,7 @@ import { allowedTimelineOrigin } from '../lib/timeline'
 import { allowedShiftsOrigin } from '../lib/shift-helpers'
 import { allowedWichtelnOrigin } from '../lib/wichteln'
 import { allowedInfoPageOrigin } from '../lib/infopage'
+import { allowedTickerOrigin } from '../lib/ticker'
 import { linkClass } from '../ui/kit'
 
 // Liest Verantwortlichen- und Infrastruktur-Angaben zur Laufzeit aus der (nicht
@@ -30,6 +31,7 @@ export default function DatenschutzPage() {
   // Und die von Wichteln (app/lib/wichteln.ts)
   const wichtelnHost = allowedWichtelnOrigin() ?? '[Wichteln-Anwendung nicht eingerichtet]'
   const infoPageHost = allowedInfoPageOrigin() ?? '[Startseite nicht eingerichtet]'
+  const tickerHost = allowedTickerOrigin() ?? '[Live-Ticker nicht eingerichtet]'
 
   return (
     <main className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12 px-4">
@@ -142,13 +144,13 @@ export default function DatenschutzPage() {
             (&quot;Mein Konto&quot;) gilt der folgende, eigene Ablauf.
           </p>
           <p className="mt-2">
-            <strong>Verknüpftes Event im Zeitplan, in Schichten oder in Wichteln anlegen (optional, nur Verwaltungskonten):</strong>{' '}
-            Klickst du bei einem Termin auf &quot;Im Zeitplan anlegen&quot;, &quot;In Schichten anlegen&quot; bzw. &quot;In Wichteln anlegen&quot;, fragen
+            <strong>Verknüpftes Event im Zeitplan, in Schichten, in Wichteln oder im Live-Ticker anlegen (optional, nur Verwaltungskonten):</strong>{' '}
+            Klickst du bei einem Termin auf &quot;Im Zeitplan anlegen&quot;, &quot;In Schichten anlegen&quot;, &quot;In Wichteln anlegen&quot; bzw. &quot;Im Ticker anlegen&quot;, fragen
             wir beim Öffnen der Einstellungen und beim Klick das jeweilige Tool mit einer signierten, eine Minute gültigen
             Nachricht. Sie enthält <strong>die Kennung des Termins und deines Kontos</strong> (bzw. die Kennung deines
             Kontos dort, wenn du dich hier über das Tool anmeldest), beim Anlegen zusätzlich <strong>Titel und Datum des
-            Termins</strong>. Das Event gehört dort dem Konto, das mit deinem verknüpft ist; ohne Verknüpfung legt das
-            Tool nichts an.
+            Termins</strong> (beim Ticker nur den Titel). Das Event gehört dort dem Konto, das mit deinem verknüpft ist; ohne
+            Verknüpfung legt das Tool nichts an.
           </p>
           <p className="mt-2">
             <strong>Mit deinem Teilnehmendenkonto in einem anderen Tool anmelden (optional):</strong> Ist dies vom
@@ -376,8 +378,9 @@ export default function DatenschutzPage() {
             einschalten. Dann speichern wir jedes Kommen, Gehen und Wiederkommen mit Uhrzeit und dem Namen der Person.
             Das dient der Feststellung, wer wann anwesend war (z.B. für die Beschlussfähigkeit und das
             Sitzungsprotokoll, Art. 6 Abs. 1 lit. f DSGVO bzw. die Pflichten aus der Satzung). Sehen können das nur die
-            Veranstalter:innen und von ihnen freigegebene Konten. Das Protokoll wird zusammen mit deiner Antwort bzw.
-            der Veranstaltung gelöscht.
+            Veranstalter:innen und von ihnen freigegebene Konten - außer der Termin meldet Kommen und Gehen an einen
+            Live-Ticker (Zahlen, Namen nur mit doppelter Freigabe, Punkt 11d). Das Protokoll wird zusammen mit deiner
+            Antwort bzw. der Veranstaltung gelöscht.
           </p>
         </div>
 
@@ -569,6 +572,30 @@ export default function DatenschutzPage() {
         </div>
 
         <div>
+          <h2 className="font-bold text-lg">11d. Live-Ticker</h2>
+          <p className="mt-2">
+            Veranstalter:innen können einen Termin mit einem Live-Ticker in der separaten Anwendung „Ticker“ unter{' '}
+            <code>{tickerHost}</code> verknüpfen. Der Ticker ist ein eigenständiges Angebot mit einer eigenen
+            Datenschutzerklärung; seine Beiträge sind in der Regel öffentlich und bleiben nach der Veranstaltung stehen.
+            Gäste sehen beim Termin einen Knopf „Live-Ticker“ - das ist nur ein Link, dabei geben wir nichts weiter.
+          </p>
+          <p className="mt-2">
+            Ist am Termin „Kommen und Gehen protokollieren“ (Punkt 8) eingeschaltet, melden wir dem Ticker nach jedem
+            Ein- und Auschecken über eine signierte Nachricht, <strong>wie viele Personen gekommen bzw. gegangen</strong>{' '}
+            sind und wie viele gerade da sind - ohne Namen. Daraus schreibt der Ticker Beiträge wie „Seit 18:00 kamen
+            12, ging 1 - jetzt 31 da“. Rechtsgrundlage ist das berechtigte Interesse der Veranstalter:innen, über den
+            Verlauf der Veranstaltung zu berichten (Art. 6 Abs. 1 lit. f DSGVO).
+          </p>
+          <p className="mt-2">
+            <strong>Namen nur mit doppelter Freigabe:</strong> Nur wenn die Veranstalter:innen am Termin „Namen an den
+            Ticker“ einschalten, enthält die Meldung auch die <strong>Namen</strong> der Personen, die gekommen oder
+            gegangen sind (Begleitungen ohne Namen nicht), und nur wenn der Ticker sie dort ebenfalls freigibt, stehen sie
+            im Beitrag. Ist das der Fall, steht beim Termin ein Hinweis darauf. Ohne Freigabe im Ticker verwirft dieser
+            die Namen sofort.
+          </p>
+        </div>
+
+        <div>
           <h2 className="font-bold text-lg">12. Fotoalbum</h2>
           <p className="mt-2">
             Veranstalter:innen können zu einem Termin einen Link zu einem geteilten Fotoalbum hinterlegen (z.B. ein
@@ -686,6 +713,11 @@ export default function DatenschutzPage() {
             <strong>Zeitplan-Anwendung:</strong> Für Termine, die mit der Zeitplan-Anwendung
             (<code>{timelineHost}</code>) verknüpft sind, gehen nur Kennungen einer bestätigten Zusage und ob sie gilt
             dorthin, keine Namen oder Adressen - die Einzelheiten dazu stehen in Punkt 11.
+          </p>
+          <p className="mt-2">
+            <strong>Live-Ticker:</strong> Für Termine mit Kommen und Gehen, die mit dem Ticker (<code>{tickerHost}</code>)
+            verknüpft sind, gehen Zahlen zu jedem Ein- und Auschecken dorthin, Namen nur mit doppelter Freigabe - die
+            Einzelheiten dazu stehen in Punkt 11d.
           </p>
           <p className="mt-2">
             <strong>Verbundene Tools:</strong> Die in Punkt 3 beschriebene Anmeldung mit Konten anderer Tools

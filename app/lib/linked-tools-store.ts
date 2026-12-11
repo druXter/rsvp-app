@@ -52,7 +52,8 @@ export function readToolLinks(formData: FormData): ToolLinkInput[] {
     }
     const link = parseToolUrl(definition, input, origin)
     if (!link) {
-      throw new InputError(`Ungültiger ${definition.linkLabel}. Erwartet wird der Link aus den ${definition.label}-Einstellungen des Events, also ${origin}/${definition.linkSegment}/<Event-ID>.`)
+      const expected = definition.adminPrefix ? `${origin}/${definition.adminPrefix}/<ID>` : `${origin}/${definition.linkSegment}/<Event-ID>`
+      throw new InputError(`Ungültiger ${definition.linkLabel}. Erwartet wird der Link aus den ${definition.label}-Einstellungen des Events, also ${expected}.`)
     }
     result.push({ type: definition.type, link })
   }
@@ -74,7 +75,9 @@ const ON_RELINK: Record<ToolType, (tx: Prisma.TransactionClient, eventId: string
   // Wichteln holt nur die Gästeliste - hier gibt es nichts zu leeren
   wichteln: async () => {},
   // Die Startseite meldet nichts zurück - hier gibt es nichts zu leeren
-  infopage: async () => {}
+  infopage: async () => {},
+  // Der Ticker meldet nichts zurück - hier gibt es nichts zu leeren
+  ticker: async () => {}
 }
 
 /** Speichert die gelesenen Verknüpfungen eines Termins. Unveränderte Links bleiben samt syncedAt unberührt. */

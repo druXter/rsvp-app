@@ -5,7 +5,8 @@ import { createHmac, timingSafeEqual } from 'crypto'
  * Verknüpfte Tools ("Anbindungen"): andere, eigenständige Anwendungen der Suite, mit denen ein
  * Termin verknüpft werden kann - Seating (Sitzplätze, app/lib/seating.ts), das Zeitplan-Tool
  * (Ablauf des Events, app/lib/timeline.ts), Schichten (Helfer*innen, app/lib/shift-helpers.ts), Wichteln
- * (Zusagen werden eingeladen, app/lib/wichteln.ts) und die Startseite (Gäste-Bereich einer Infoseite, app/lib/infopage.ts).
+ * (Zusagen werden eingeladen, app/lib/wichteln.ts), die Startseite (Gäste-Bereich einer Infoseite, app/lib/infopage.ts) und
+ * der Live-Ticker (Kommen und Gehen, app/lib/ticker.ts).
  *
  * Jedes Tool steht einmal in TOOL_DEFINITIONS und hat
  * - eine eigene Adresse (<PREFIX>_BASE_URL): nur Links mit genau diesem Origin werden
@@ -50,6 +51,11 @@ export type ToolDefinition = {
   formField: string
   /** Ein Link auf ein Event beim Tool hat die Form `<Origin>/<linkSegment>/<Event-ID beim Tool>`. */
   linkSegment: string
+  /**
+   * Optional: Auch der Link aus der Verwaltung des Tools (`<Origin>/<adminPrefix>/<Event-ID>`, gern mit Unterseite) gilt
+   * und wird in die Form oben gebracht - beim Ticker kopiert man sonst überall diesen.
+   */
+  adminPrefix?: string
   /** Name des Felds mit der Event-ID beim Tool in jeder Nachricht */
   remoteIdField: string
   /** Pfad des Webhooks "rsvp-change" beim Tool */
@@ -123,6 +129,20 @@ const DEFINITIONS = {
     formField: 'infoPageUrl',
     linkSegment: 'rsvp',
     remoteIdField: 'pageId',
+    webhookPath: '/api/rsvp-webhook'
+  },
+  // Live-Ticker (eigenes Repo, Vertrag ticker-event aus suite-kit): bekommt Kommen und Gehen als Zahlen, Namen nur mit
+  // „Namen an den Ticker“ (app/lib/ticker.ts). Keinen Webhook; /rsvp/<id> ist dort nur ein Einstieg für Gäste.
+  ticker: {
+    type: 'ticker',
+    label: 'Live-Ticker',
+    linkLabel: 'Ticker-Link',
+    secretEnv: 'TICKER_SECRET',
+    baseUrlEnv: 'TICKER_BASE_URL',
+    formField: 'tickerUrl',
+    linkSegment: 'rsvp',
+    adminPrefix: 'admin/ticker',
+    remoteIdField: 'tickerId',
     webhookPath: '/api/rsvp-webhook'
   }
 } as const satisfies Record<string, ToolDefinition>
@@ -241,9 +261,9 @@ export function isConfirmedRsvp(
 export type ToolLink = { type: string; url: string; origin: string; remoteEventId: string }
 
 /**
- * Zerlegt einen Link auf ein Event beim Tool (`<Origin>/<linkSegment>/<Event-ID>`). null, wenn
- * das Format nicht passt oder der Origin nicht der erlaubte ist. `url` ist die kanonische Form
- * ohne Query/Fragment.
+ * Zerlegt einen Link auf ein Event beim Tool (`<Origin>/<linkSegment>/<Event-ID>`, bei Tools mit `adminPrefix` auch
+ * `<Origin>/<adminPrefix>/<Event-ID>[/…]`). null, wenn das Format nicht passt oder der Origin nicht der erlaubte ist.
+ * `url` ist die kanonische Form ohne Query/Fragment.
  */
 export function parseToolUrl(definition: ToolDefinition, value: string | null | undefined, allowedOrigin: string | null): ToolLink | null {
   if (!value || !allowedOrigin) return null
@@ -255,12 +275,16 @@ export function parseToolUrl(definition: ToolDefinition, value: string | null | 
   }
   if (parsed.origin !== allowedOrigin || parsed.username || parsed.password) return null
   const segments = parsed.pathname.split('/').filter(Boolean)
-  if (segments.length !== 2 || segments[0] !== definition.linkSegment || !REMOTE_ID.test(segments[1])) return null
+  const admin = definition.adminPrefix?.split('/') ?? null
+  const id = segments.length === 2 && segments[0] === definition.linkSegment ? segments[1]
+    : admin && segments.length > admin.length && admin.every((part, i) => segments[i] === part) ? segments[admin.length]
+      : null
+  if (!id || !REMOTE_ID.test(id)) return null
   return {
     type: definition.type,
-    url: `${parsed.origin}/${definition.linkSegment}/${segments[1]}`,
+    url: `${parsed.origin}/${definition.linkSegment}/${id}`,
     origin: parsed.origin,
-    remoteEventId: segments[1]
+    remoteEventId: id
   }
 }
 

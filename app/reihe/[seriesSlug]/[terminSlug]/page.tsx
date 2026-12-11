@@ -39,6 +39,8 @@ import { isConfirmedRsvp } from '../../../lib/linked-tools'
 import ReconfirmBox from '../../../ui/reconfirm-box'
 import InfoPageBox from '../../../ui/info-page-box'
 import { infoPageLinkOf } from '../../../lib/infopage'
+import { tickerLinkOf } from '../../../lib/ticker'
+import TickerBanner from '../../../ui/ticker-banner'
 import { linkClass } from '../../../ui/kit'
 
 
@@ -231,6 +233,9 @@ export default async function SeriesEventPage({
         {lostFoundVisible(event, existingRsvp) && <LostFoundBanner url={event.lostFoundUrl!} />}
         {assemblyLinkVisible(event, existingRsvp, participant && 'isVerified' in participant ? { isVerified: !!participant.isVerified } : null, series.requireVerification) && <AssemblyBanner eventId={event.id} editToken={token} />}
         {feedbackLinkVisible(event, existingRsvp, participant && 'isVerified' in participant ? { isVerified: !!participant.isVerified } : null, series.requireVerification) && <FeedbackBanner eventId={event.id} editToken={token} />}
+
+        {/* Live-Ticker: nur ein Link; mit Namen-Freigabe ein Hinweis darunter */}
+        {tickerLinkOf(event) && <TickerBanner url={tickerLinkOf(event)!.url} names={event.trackPresence && event.tickerNames} />}
 
         {/* Infos für Gäste (Idee L38): Seite mit Gäste-Bereich in der Startseite, nur für Zusagen, die zählen */}
         {infoPageLinkOf(event) && existingRsvp && participant && 'id' in participant && isConfirmedRsvp(existingRsvp, participant, series.requireVerification) && (

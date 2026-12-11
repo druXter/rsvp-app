@@ -233,6 +233,10 @@ model Event {
   timelinePresence   Boolean @default(false)
   timelineDecisions  Boolean @default(false)
 
+  // Live-Ticker (app/lib/ticker.ts): Kommen und Gehen geht als Zahlen an den verknüpften Ticker, mit Namen nur mit
+  // dieser Freigabe (und wenn der Ticker sie dort ebenfalls freigibt). Nur mit trackPresence.
+  tickerNames        Boolean @default(false)
+
   // Mitbringliste (Idee L5 der Suite), siehe BringSlot.
   bringSlots BringSlot[]
 

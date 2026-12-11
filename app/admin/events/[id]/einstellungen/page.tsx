@@ -6,9 +6,9 @@ import ShareAccessPanel from '../../../share-access-panel'
 import DeleteButton from '../../../delete-button'
 import { Notice } from '../../../../ui/kit'
 import { loadAdminEvent } from '../event-access'
-import { LinkedCreateForm } from '../../../linked-create'
+import { LINKED_CREATE_NAMES, LinkedCreateForm } from '../../../linked-create'
 import { createLinkedToolEvent } from '../../../actions'
-import { isCreatableTool } from '../../../../lib/linked-create'
+import { isCreatableTool, type CreatableTool } from '../../../../lib/linked-create'
 import { toolDefinition } from '../../../../lib/linked-tools'
 import { countOpenMaybes } from '../../../../lib/maybe-store'
 
@@ -30,7 +30,7 @@ export default async function EventSettingsPage({ params, searchParams }: { para
     <div className="mx-auto max-w-3xl space-y-4">
       {gespeichert && <Notice tone="success" role="status">✅ Gespeichert.</Notice>}
       {neu && <Notice tone="success" role="status">🎉 Event angelegt. Hier stellt ihr alles Weitere ein - die Abschnitte lassen sich auf- und zuklappen.</Notice>}
-      {isCreatableTool(tool) && <LinkedCreateNotice label={toolDefinition(tool).label} angelegt={angelegt} anlegen={anlegen} remoteId={event.toolLinks.find(l => l.type === tool)?.remoteEventId} url={event.toolLinks.find(l => l.type === tool)?.url} />}
+      {isCreatableTool(tool) && <LinkedCreateNotice tool={tool} angelegt={angelegt} anlegen={anlegen} remoteId={event.toolLinks.find(l => l.type === tool)?.remoteEventId} url={event.toolLinks.find(l => l.type === tool)?.url} />}
       <EventSettingsForm event={event} userId={loaded.user.id} open={SECTIONS.includes(abschnitt ?? '') ? abschnitt : 'grunddaten'} openMaybes={await countOpenMaybes([event.id])} />
       <LinkedCreateForm eventId={event.id} action={createLinkedToolEvent} />
 
@@ -49,27 +49,32 @@ export default async function EventSettingsPage({ params, searchParams }: { para
   )
 }
 
-const FAILED: Record<string, (label: string) => string> = {
-  schon: label => `Der Termin ist schon mit ${label} verknüpft.`,
-  einladung: label => `${label} geht nicht zusammen mit „Nur mit Einladung“.`,
-  'no-account': label => `Für das Anlegen in ${label} brauchst du dort ein Konto, das mit deinem Konto hier verbunden ist - siehe Hinweis unter „Verknüpfungen“.`,
-  'no-permission': label => `Dein Konto in ${label} darf keine Events anlegen.`,
-  taken: label => `${label} hat schon ein Event zu diesem Termin, das du dort nicht verwaltest.`,
-  unconfirmed: label => `${label} hat schon ein Event zu diesem Termin. Sieh es dir unter „Verknüpfungen“ an und verknüpfe es nur, wenn es deins ist - nichts gespeichert.`,
-  fehler: label => `Anlegen in ${label} hat nicht geklappt, ${label} ist gerade nicht erreichbar. Bitte später noch einmal.`
+type Names = { label: string; inTool: string; item: string; itemDative: string }
+const FAILED: Record<string, (n: Names) => string> = {
+  schon: n => `Der Termin ist schon mit ${n.label} verknüpft.`,
+  einladung: n => `${n.label} geht nicht zusammen mit „Nur mit Einladung“.`,
+  'no-account': n => `Für das Anlegen ${n.inTool} brauchst du dort ein Konto, das mit deinem Konto hier verbunden ist - siehe Hinweis unter „Verknüpfungen“.`,
+  'no-permission': n => `Dein Konto ${n.inTool} darf nichts anlegen.`,
+  taken: n => `${n.label} hat schon ${n.item} zu diesem Termin, das du dort nicht verwaltest.`,
+  unconfirmed: n => `${n.label} hat schon ${n.item} zu diesem Termin. Sieh es dir unter „Verknüpfungen“ an und verknüpfe es nur, wenn es deins ist - nichts gespeichert.`,
+  fehler: n => `Anlegen ${n.inTool} hat nicht geklappt, ${n.label} ist gerade nicht erreichbar. Bitte später noch einmal.`
 }
 
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
 /** Ergebnis von „Im Zeitplan anlegen“ bzw. „In Schichten anlegen“ (createLinkedToolEvent). */
-function LinkedCreateNotice({ label, angelegt, anlegen, remoteId, url }: { label: string; angelegt?: string; anlegen?: string; remoteId?: string; url?: string }) {
+function LinkedCreateNotice({ tool, angelegt, anlegen, remoteId, url }: { tool: CreatableTool; angelegt?: string; anlegen?: string; remoteId?: string; url?: string }) {
+  const definition = toolDefinition(tool)
+  const names = { ...LINKED_CREATE_NAMES[tool], label: definition.label }
   if ((angelegt === 'created' || angelegt === 'linked') && remoteId && url) {
-    const admin = `${new URL(url).origin}/admin/events/${remoteId}`
+    const admin = `${new URL(url).origin}/${definition.adminPrefix ?? 'admin/events'}/${remoteId}`
     return (
       <Notice tone="success" role="status">
-        ✅ {angelegt === 'created' ? `In ${label} angelegt und verknüpft` : `Mit dem Event in ${label} verknüpft`}.{' '}
-        <a href={admin} target="_blank" rel="noopener noreferrer" className="underline">In {label} öffnen</a>{angelegt === 'created' ? ' - es ist noch ein Entwurf.' : ''}
+        ✅ {angelegt === 'created' ? `${capitalize(names.inTool)} angelegt und verknüpft` : `Mit ${names.itemDative} ${names.inTool} verknüpft`}.{' '}
+        <a href={admin} target="_blank" rel="noopener noreferrer" className="underline">{capitalize(names.inTool)} öffnen</a>{angelegt === 'created' ? ' - noch als Entwurf.' : ''}
       </Notice>
     )
   }
   const reason = anlegen && Object.hasOwn(FAILED, anlegen) ? FAILED[anlegen] : undefined
-  return reason ? <Notice tone="error" role="alert">{reason(label)}</Notice> : null
+  return reason ? <Notice tone="error" role="alert">{reason(names)}</Notice> : null
 }

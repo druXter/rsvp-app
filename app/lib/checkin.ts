@@ -7,9 +7,11 @@
 //
 // Kommen und Gehen (Idee L7, Event.trackPresence): Auschecken heißt dann "geht" - checkedInAt und hasAttended bleiben,
 // leftAt hält fest, seit wann die Person weg ist, und wer wiederkommt, ist wieder da (leftAt null). Jeder Wechsel
-// landet in PresenceEntry. Ohne die Option ist Auschecken wie bisher eine Korrektur ("war nicht da").
+// landet in PresenceEntry. Ohne die Option ist Auschecken wie bisher eine Korrektur ("war nicht da"). Jeder Wechsel geht
+// außerdem an einen verknüpften Live-Ticker (app/lib/ticker.ts).
 import type { Prisma } from '@prisma/client'
 import { prisma } from './prisma'
+import { notifyTickerPresence } from './ticker'
 
 export type PresenceKind = 'IN' | 'OUT'
 
@@ -34,6 +36,13 @@ function nameAt(rsvp: PresenceRsvp, position: number | null): string {
   return person?.name || (position === 0 ? rsvp.participant.name : 'Begleitung')
 }
 
+/** Name für den Ticker: wie fürs Protokoll, aber Begleitungen ohne Namen bleiben namenlos (null). */
+function tickerName(rsvp: PresenceRsvp, position: number | null): string | null {
+  if (position === null) return rsvp.participant.name
+  const person = rsvp.persons.find(p => p.position === position)
+  return person?.name || (position === 0 ? rsvp.participant.name : null)
+}
+
 function entry(rsvp: PresenceRsvp, position: number | null, kind: PresenceKind, at: Date) {
   return prisma.presenceEntry.create({ data: { eventId: rsvp.eventId, rsvpId: rsvp.id, position, name: nameAt(rsvp, position), kind, at } })
 }
@@ -55,6 +64,7 @@ export async function checkInAll(rsvpId: string, now = new Date()) {
       prisma.rsvp.update({ where: { id: rsvpId }, data: { hasAttended: true, checkedInAt: rsvp.checkedInAt ?? now, leftAt: null } }),
       entry(rsvp, null, 'IN', now)
     ])
+    notifyTickerPresence(rsvp.eventId, { arrived: [tickerName(rsvp, null)], left: [], at: now })
     return
   }
   const arriving = rsvp.persons.filter(p => p.isAttending && !isPresent(p, true))
@@ -64,6 +74,7 @@ export async function checkInAll(rsvpId: string, now = new Date()) {
     ...arriving.map(p => entry(rsvp, p.position, 'IN', now))
   ])
   await syncRsvpCheckin(rsvpId)
+  notifyTickerPresence(rsvp.eventId, { arrived: arriving.map(p => tickerName(rsvp, p.position)), left: [], at: now })
 }
 
 /** Trägt die Antwort und alle ihre Personen wieder aus - Korrektur, kein Gehen (auch beim Stornieren). */
@@ -81,6 +92,7 @@ export async function leaveAll(rsvpId: string, now = new Date()) {
   if (rsvp.persons.length === 0) {
     if (!isPresent(rsvp)) return
     await prisma.$transaction([prisma.rsvp.update({ where: { id: rsvpId }, data: { leftAt: now } }), entry(rsvp, null, 'OUT', now)])
+    notifyTickerPresence(rsvp.eventId, { arrived: [], left: [tickerName(rsvp, null)], at: now })
     return
   }
   const leaving = rsvp.persons.filter(p => isPresent(p, true))
@@ -90,6 +102,7 @@ export async function leaveAll(rsvpId: string, now = new Date()) {
     ...leaving.map(p => entry(rsvp, p.position, 'OUT', now))
   ])
   await syncRsvpCheckin(rsvpId)
+  notifyTickerPresence(rsvp.eventId, { arrived: [], left: leaving.map(p => tickerName(rsvp, p.position)), at: now })
 }
 
 /**
@@ -113,12 +126,14 @@ export async function togglePerson(personId: string, now = new Date()): Promise<
     await prisma.rsvpPerson.update({ where: { id: personId }, data: { checkedInAt: person.checkedInAt ? null : now, leftAt: null } })
   } else if (isPresent(person, true)) {
     await prisma.$transaction([prisma.rsvpPerson.update({ where: { id: personId }, data: { leftAt: now } }), entry(rsvp, person.position, 'OUT', now)])
+    notifyTickerPresence(rsvp.eventId, { arrived: [], left: [tickerName(rsvp, person.position)], at: now })
   } else {
     if (!person.isAttending) return
     await prisma.$transaction([
       prisma.rsvpPerson.update({ where: { id: personId }, data: { checkedInAt: person.checkedInAt ?? now, leftAt: null } }),
       entry(rsvp, person.position, 'IN', now)
     ])
+    notifyTickerPresence(rsvp.eventId, { arrived: [tickerName(rsvp, person.position)], left: [], at: now })
   }
   await syncRsvpCheckin(person.rsvpId)
 }
@@ -165,6 +180,11 @@ export async function undoLastPresence(rsvpId: string): Promise<boolean> {
   }
   await prisma.$transaction(writes)
   await syncRsvpCheckin(rsvpId)
+  const rsvp = await loadPresenceRsvp(rsvpId)
+  if (rsvp) {
+    const namesOf = (kind: PresenceKind) => removed.filter(e => e.kind === kind).map(e => tickerName(rsvp, e.position))
+    notifyTickerPresence(rsvp.eventId, { arrived: namesOf('IN'), left: namesOf('OUT'), undo: true, at: new Date() })
+  }
   return true
 }
 

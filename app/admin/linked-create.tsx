@@ -6,10 +6,12 @@ import { buttonClass, hintClass } from '../ui/kit'
 /** id des eigenen Formulars für „… anlegen“ - liegt außerhalb des Einstellungs-Formulars (LinkedCreateForm). */
 export const LINKED_CREATE_FORM = 'linked-create-form'
 
-const NAME: Record<CreatableTool, { label: string; inTool: string }> = {
-  timeline: { label: 'Im Zeitplan anlegen', inTool: 'im Zeitplan' },
-  shifts: { label: 'In Schichten anlegen', inTool: 'in Schichten' },
-  wichteln: { label: 'In Wichteln anlegen', inTool: 'in Wichteln' }
+/** Wie das Angelegte heißt: Knopf, „im Zeitplan“, „ein Event“ / „dem Event“ und was entsteht. */
+export const LINKED_CREATE_NAMES: Record<CreatableTool, { label: string; inTool: string; item: string; itemDative: string; creates: string }> = {
+  timeline: { label: 'Im Zeitplan anlegen', inTool: 'im Zeitplan', item: 'ein Event', itemDative: 'dem Event', creates: 'ein Event mit Titel und Datum dieses Termins' },
+  shifts: { label: 'In Schichten anlegen', inTool: 'in Schichten', item: 'ein Event', itemDative: 'dem Event', creates: 'ein Event mit Titel und Datum dieses Termins' },
+  wichteln: { label: 'In Wichteln anlegen', inTool: 'in Wichteln', item: 'ein Event', itemDative: 'dem Event', creates: 'ein Event mit Titel und Datum dieses Termins' },
+  ticker: { label: 'Im Ticker anlegen', inTool: 'im Ticker', item: 'einen Ticker', itemDative: 'dem Ticker', creates: 'einen Ticker mit dem Titel dieses Termins' }
 }
 
 /** Formular, an das die Knöpfe „… anlegen“ senden (Feld `tool` kommt vom Knopf). Neben, nicht in den Einstellungen. */
@@ -28,7 +30,7 @@ export function LinkedCreateForm({ eventId, action }: { eventId: string; action:
  */
 export async function LinkedCreateButton({ type, eventId, userId }: { type: CreatableTool; eventId: string; userId: string }) {
   const { label: toolLabel } = toolDefinition(type)
-  const { label, inTool } = NAME[type]
+  const { label, inTool, item, creates } = LINKED_CREATE_NAMES[type]
   const result = await linkedCreateStatus(type, eventId, userId)
   if (!result) return <p className={hintClass}>{toolLabel} ist gerade nicht erreichbar - anlegen geht später, verknüpfen von Hand jederzeit.</p>
 
@@ -40,7 +42,7 @@ export async function LinkedCreateButton({ type, eventId, userId }: { type: Crea
       return (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {button(label)}
-          <span className={`${hintClass} mt-0`}>oder den Link von Hand eintragen. Legt {inTool} ein Event mit Titel und Datum dieses Termins an, als Entwurf und gleich verknüpft.</span>
+          <span className={`${hintClass} mt-0`}>oder den Link von Hand eintragen. Legt {inTool} {creates} an, als Entwurf und gleich verknüpft.</span>
         </div>
       )
     case 'linked':
@@ -49,8 +51,8 @@ export async function LinkedCreateButton({ type, eventId, userId }: { type: Crea
       return (
         <div className="space-y-1" data-testid={`linked-existing-${type}`}>
           <p className={`${hintClass} mt-0`}>
-            {toolLabel} hat schon ein Event zu diesem Termin:{' '}
-            <a href={result.adminUrl} target="_blank" rel="noopener noreferrer" className="underline">{result.title ? `„${result.title}“` : 'Event ansehen'}</a>.
+            {toolLabel} hat schon {item} zu diesem Termin:{' '}
+            <a href={result.adminUrl} target="_blank" rel="noopener noreferrer" className="underline">{result.title ? `„${result.title}“` : 'ansehen'}</a>.
             Verknüpfe es nur, wenn es deins ist - danach gehen Angaben dieses Termins dorthin.
           </p>
           {button('Verknüpfen', `${type}:${result.eventId}`)}
@@ -64,9 +66,9 @@ export async function LinkedCreateButton({ type, eventId, userId }: { type: Crea
         </p>
       )
     case 'no-permission':
-      return <p className={hintClass}>Dein Konto {inTool} darf keine Events anlegen (Moderator*in).</p>
+      return <p className={hintClass}>Dein Konto {inTool} darf nichts anlegen (Moderator*in).</p>
     case 'taken':
-      return <p className={hintClass}>{toolLabel} hat schon ein Event zu diesem Termin, das du dort nicht verwaltest.</p>
+      return <p className={hintClass}>{toolLabel} hat schon {item} zu diesem Termin, das du dort nicht verwaltest.</p>
     default:
       return null
   }

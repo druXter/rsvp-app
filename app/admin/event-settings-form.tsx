@@ -10,6 +10,7 @@ import { allowedTimelineOrigin } from '../lib/timeline'
 import { allowedInfoPageOrigin } from '../lib/infopage'
 import { allowedShiftsOrigin, formatShiftTiers, parseStoredTiers } from '../lib/shift-helpers'
 import { allowedWichtelnOrigin } from '../lib/wichteln'
+import { allowedTickerOrigin } from '../lib/ticker'
 import { TOOL_LINKS, storedToolUrl } from '../lib/linked-tools-store'
 import { allowedFeedbackOrigin, FEEDBACK_DELAY_OPTIONS } from '../lib/feedback-link'
 import { RECONFIRM_DAYS_MAX, RECONFIRM_DAYS_MIN } from '../lib/reconfirm'
@@ -75,7 +76,9 @@ const RULES: FieldRule[] = [
   { requires: 'timelinePresence', needs: 'timelineUrl', hint: 'braucht einen Zeitplan-Link' },
   { requires: 'timelinePresence', needs: 'trackPresence', hint: 'braucht „Kommen und Gehen protokollieren“ (Einlass)' },
   { requires: 'timelineDecisions', needs: 'timelineUrl', hint: 'braucht einen Zeitplan-Link' },
-  { requires: 'timelineDecisions', needs: 'assemblyUrl', hint: 'braucht eine Sitzung im Abstimmungstool (unten)' }
+  { requires: 'timelineDecisions', needs: 'assemblyUrl', hint: 'braucht eine Sitzung im Abstimmungstool (unten)' },
+  { requires: 'tickerNames', needs: 'tickerUrl', hint: 'braucht einen Ticker-Link' },
+  { requires: 'tickerNames', needs: 'trackPresence', hint: 'braucht „Kommen und Gehen protokollieren“ (Einlass)' }
 ]
 const summary = (parts: (string | null | false | undefined)[], empty = 'aus') => parts.filter(Boolean).join(' · ') || empty
 
@@ -102,6 +105,8 @@ export default function EventSettingsForm({ event, userId, open = 'grunddaten', 
   const shiftsOrigin = allowedShiftsOrigin()
   const wichtelnUrl = storedToolUrl(event.toolLinks, 'wichteln')
   const wichtelnOrigin = allowedWichtelnOrigin()
+  const tickerUrl = storedToolUrl(event.toolLinks, 'ticker')
+  const tickerOrigin = allowedTickerOrigin()
   const feedbackOrigin = allowedFeedbackOrigin()
   const formId = 'event-settings-form'
   // Fest gesperrt: Konto-Pflicht wird beim Anlegen festgelegt, Termine einer Einladungs-Reihe haben keine Kategorien
@@ -268,7 +273,7 @@ export default function EventSettingsForm({ event, userId, open = 'grunddaten', 
       </SettingsSection>
 
       <SettingsSection id="verknuepfungen" title="Verknüpfungen" open={open === 'verknuepfungen'} marker="lime"
-        summary={summary([seatingUrl && 'Seating', timelineUrl && (event.timelinePresence || event.timelineDecisions ? 'Zeitplan mit Protokoll' : 'Zeitplan'), shiftsUrl && 'Schichten', wichtelnUrl && 'Wichteln', infoPageUrl && 'Infoseite', event.pollUrl && 'Abstimmung', event.photoUrl && 'Fotos', event.lostFoundUrl && 'Fundsachen', event.feedbackUrl && 'Feedback', event.assemblyUrl && 'Sitzung'], 'keine')}>
+        summary={summary([seatingUrl && 'Seating', timelineUrl && (event.timelinePresence || event.timelineDecisions ? 'Zeitplan mit Protokoll' : 'Zeitplan'), shiftsUrl && 'Schichten', wichtelnUrl && 'Wichteln', infoPageUrl && 'Infoseite', tickerUrl && (event.tickerNames ? 'Live-Ticker mit Namen' : 'Live-Ticker'), event.pollUrl && 'Abstimmung', event.photoUrl && 'Fotos', event.lostFoundUrl && 'Fundsachen', event.feedbackUrl && 'Feedback', event.assemblyUrl && 'Sitzung'], 'keine')}>
         {seatingOrigin && (
           <div>
             <Field id="seatingUrl" label="Sitzplätze (Seating)" hint={<>Link aus den Event-Einstellungen in Seating. ID dieses Termins für Seating: <code className="select-all">{event.id}</code>. Name, E-Mail und Begleitungen der Zusagen gehen dafür an Seating.</>}>
@@ -318,6 +323,18 @@ export default function EventSettingsForm({ event, userId, open = 'grunddaten', 
               <input id="wichtelnUrl" type="url" name="wichtelnUrl" defaultValue={wichtelnUrl} className={inputClass} placeholder={`${wichtelnOrigin}/rsvp/…`} />
             </Field>
             {!wichtelnUrl && <Suspense fallback={null}><LinkedCreateButton type="wichteln" eventId={event.id} userId={userId} /></Suspense>}
+          </div>
+        )}
+        {tickerOrigin && (
+          <div className="space-y-3">
+            <Field id="tickerUrl" label="Live-Ticker" hint={<>Link des Tickers aus seiner Verwaltung ({tickerOrigin}/admin/ticker/…); im Ticker unter „Quellen“ den Link dieses Termins eintragen. Mit „Kommen und Gehen protokollieren“ meldet der Termin jeden Ein- und Auscheck - nur Zahlen, außer ihr gebt unten Namen frei. Gäste sehen einen Knopf „Live-Ticker“.</>}>
+              <input id="tickerUrl" type="url" name="tickerUrl" defaultValue={tickerUrl} className={inputClass} placeholder={`${tickerOrigin}/admin/ticker/…`} />
+            </Field>
+            {!tickerUrl && <Suspense fallback={null}><LinkedCreateButton type="ticker" eventId={event.id} userId={userId} /></Suspense>}
+            <input type="hidden" name="tickerShown" value="1" />
+            <Check name="tickerNames" defaultChecked={event.tickerNames} label="Namen an den Ticker"
+              hint="Wer kommt und geht, steht dann mit Namen im Ticker - öffentlich für alle, die ihn lesen, und dauerhaft, wenn der Ticker die Namen ebenfalls freigibt. Gäste sehen beim Termin einen Hinweis darauf. Ohne Häkchen gehen nur Zahlen raus." />
+            <RuleNote name="tickerNames" indent />
           </div>
         )}
         <div className="grid gap-4 sm:grid-cols-2">

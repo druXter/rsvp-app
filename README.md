@@ -68,6 +68,7 @@ Ein schlankes, anpassbares und leistungsstarkes Event-Management-System, gebaut 
 * **Tickets und Bezahlung (optional, z.B. für einen Ball):** Pro Event/Termin Kategorien mit Preis und Kontingent (Abschnitt „Tickets und Bezahlung“, eine Zeile pro Kategorie: `Studierende; 25; 120`, `Gäste; 35,50`, `Helfer*innen; 0; 20`). Gäste mit Zusage wählen eine Kategorie; eine volle Kategorie führt auf ihre Warteliste, ohne die anderen zu blockieren, und beim Nachrücken gilt für alle Wege eine Regel (`app/lib/waitlist.ts`). Bei Kategorien gibt es keine Begleitung, jede Person meldet sich selbst an. Kein Zahlungsanbieter: Mit Preis bekommen Gäste Betrag, Empfänger\*in, IBAN, einen eindeutigen Verwendungszweck und einen **GiroCode** (EPC-QR zum Scannen in der Banking-App) auf der Erfolgsseite, über ihren persönlichen Link und in der Bestätigungsmail. In der Gästeliste markieren Owner, Admins und freigegebene Moderator\*innen Zahlungen als *bezahlt* (Überweisung, der Gast bekommt eine Bestätigungsmail) oder *bar*. Optional gibt es eine Zahlfrist (nur Anzeige: überfällige Zusagen lassen sich per Klick stornieren, nichts verfällt automatisch), eine automatische **Zahlungserinnerung** X Tage vor Fristende (Mail mit GiroCode und Push, über den Cron `/api/cron/reminders`, oder per Knopf an alle offenen) und eine Erstattung als Status nach einer Absage. **Kontoauszug abgleichen** (`/admin/zahlungen/[eventId]`): Umsatz-Export der Bank hochladen (CSV in beliebigem Bankformat oder CAMT.053-XML), rsvp-app findet die Verwendungszwecke, prüft den Betrag, zeigt eine Vorschau und markiert erst nach Bestätigung; die Datei wird nicht gespeichert (`app/lib/bank-import.ts`). Beim Einlass zeigt der Scan Kategorie und Zahlstatus; ist noch etwas offen, checkt er nicht automatisch ein, sondern bietet „Bar kassiert – einlassen“ (Abendkasse). Mit Seating lässt sich die Sitzplatzwahl bis zur Zahlung sperren. Kategorie, Betrag, Verwendungszweck und Zahlstatus stehen auch im CSV-Export; die Client-API nimmt `ticketCategoryId` an und liefert die Zahlungsdaten zurück. Konzept: [docs/KONZEPT-TICKETS.md](docs/KONZEPT-TICKETS.md).
 * **Fotoalbum (optional):** Pro Event/Termin ein Foto-Link (`Event.photoUrl`, Abschnitt „Fotos“ im Formular), z.B. ein geteiltes Immich-Album mit Upload-Freigabe. Gäste mit Zusage (nicht auf der Warteliste) sehen „📷 Fotos ansehen und eigene hochladen“ auf ihrer persönlichen Seite, aber erst ab dem Ende des Termins (Beginn + Dauer). Nur `http(s)`-Links, geprüft in `app/lib/photo-link.ts`; rsvp-app speichert nur den Link.
 * **Fundsachen-Link (optional, Idee L36):** Pro Event/Termin ein Link auf eine öffentliche Fundsachen-Liste (`Event.lostFoundUrl`, Abschnitt „Verknüpfungen“), z. B. aus der Inventur (Vorlage „Fundsachen“). Gäste mit Zusage (auch Warteliste) sehen „Etwas liegen gelassen? Zu den Fundsachen“ ab dem Ende des Termins. Nur `http(s)`, Regeln wie beim Foto-Link (`lostFoundVisible` in `app/lib/photo-link.ts`).
+* **Live-Ticker (optional):** Pro Termin mit einem Ticker verknüpfbar (Link aus dessen Verwaltung). Gäste sehen „📰 Live-Ticker“ (nur ein Link). Mit „Kommen und Gehen“ meldet der Termin jeden Ein- und Auscheck als Zahlen an den Ticker, der daraus einen Sammelbeitrag je 5 Minuten schreibt; Namen nur mit „Namen an den Ticker“ und Freigabe im Ticker - siehe [Verknüpfung mit dem Live-Ticker](#-verknüpfung-mit-dem-live-ticker).
 * **Sitzung im Abstimmungstool (optional, Idee L7):** Pro Event/Termin der Link einer Sitzung (`Event.assemblyUrl`, Abschnitt „Verknüpfungen“, nur mit `ABSTIMMUNGSTOOL_BASE_URL` und `POLL_VERIFICATION_SECRET`). Gäste mit Zusage, die zählt, sehen „🗳️ Zur Sitzung“ (`/api/assembly-link/[eventId]`, Nachweis `assembly-access` mit Name und einem Pseudonym je Sitzung, 15 Minuten, keine E-Mail). Das Abstimmungstool fragt bei jeder Stimme ab, wer gerade da ist (`POST /api/assembly/roster`, signiert in beide Richtungen; Antwort: Pseudonyme der Eingecheckten, die nicht gegangen sind, Zahl der Zusagen, ob QR-Einlass) - beantwortet nur für den Termin, der genau diese Sitzung verlinkt. Die **Sitzungsleitung** im Abstimmungstool holt die Anwesenheitsliste mit Namen (`POST /api/assembly/attendance`, Nachricht `assembly-attendance`: alle Zusagen, die zählen, mit Pseudonym, Name, da, gegangen - keine E-Mail, keine Rsvp-ID) und checkt ohne Scan ein und aus (`POST /api/assembly/presence`, Nachricht `assembly-presence` mit Pseudonym und Zielzustand `present`; wirkt wie der Knopf in der Gästeliste, also mit „Kommen und Gehen“ samt Protokoll; nur mit QR-Einlass, sonst 409). Dasselbe nutzen Mitglieder, wenn die Sitzung „selbst einchecken“ erlaubt. Beim Speichern meldet rsvp-app die Verknüpfung (`assembly-link`); gehört die Sitzung schon zu einem anderen Termin oder gibt es sie nicht, bricht das Speichern mit Meldung ab, ist das Abstimmungstool nicht erreichbar, verknüpft es sich beim ersten Beitritt. Konzept: abstimmungstool `docs/KONZEPT-SITZUNG.md`, Logik in `app/lib/assembly.ts`.
 * **Feedback nach dem Event (optional):** Pro Event/Termin ein Fragebogen im abstimmungstool. Gäste mit Zusage (mit QR-Einlass nur Eingecheckte) sehen ab dem Ende „📝 Feedback geben“ und bekommen den Link einstellbar per Mail und Push - eine Antwort pro Gast, dort nur unter einem Pseudonym (siehe „Feedback-Fragebogen nach dem Event“).
 * **Darkmode:** folgt der Systemeinstellung des Geräts, nur am Bildschirm (`@custom-variant dark` in `app/globals.css`) – Ausdrucke bleiben immer hell. Gleiche Regel in allen Tools der Suite.
@@ -308,10 +309,10 @@ Regeln in `app/lib/feedback-link.ts`, Versand in `app/lib/feedback.ts`:
 ## 🔌 Verknüpfte Tools (Anbindungen)
 
 Ein Termin kann mit Events in anderen, eigenständigen Tools der Suite verknüpft werden - **Seating** (Sitzplätze,
-siehe unten), das **Zeitplan-Tool** (Ablauf des Events), **Schichten** (Helfer\*innen) und **Wichteln** (Zusagen einladen), jeweils unten beschrieben. Alles Gemeinsame steht in `app/lib/linked-tools.ts`:
+siehe unten), das **Zeitplan-Tool** (Ablauf des Events), **Schichten** (Helfer\*innen), **Wichteln** (Zusagen einladen), die **Startseite** (Infos für Gäste) und der **Live-Ticker** (Kommen und Gehen), jeweils unten beschrieben. Alles Gemeinsame steht in `app/lib/linked-tools.ts`:
 
 * **Liste der Tools** (`DEFINITIONS`): pro Tool-Typ die Env-Variablen für Adresse und Secret, die Form des Links auf ein
-  Event dort (`<Adresse>/<Segment>/<Event-ID>`), der Name des ID-Felds in den Nachrichten und der Webhook-Pfad. Ein neues
+  Event dort (`<Adresse>/<Segment>/<Event-ID>`, optional auch der Link aus der Verwaltung des Tools, `adminPrefix`), der Name des ID-Felds in den Nachrichten und der Webhook-Pfad. Ein neues
   Tool ist ein neuer Eintrag; TypeScript verlangt dann den Webhook-Inhalt nach dessen Vertrag
   (`app/lib/linked-tools-notify.ts`) und das Aufräumen beim Neu-Verknüpfen (`app/lib/linked-tools-store.ts`).
 * **Konfiguration nur in der `.env`:** je Tool `<PREFIX>_BASE_URL` und `<PREFIX>_SECRET` (Seating: `SEATING_BASE_URL`,
@@ -326,8 +327,9 @@ siehe unten), das **Zeitplan-Tool** (Ablauf des Events), **Schichten** (Helfer\*
   eigenem Inhalt, Secret und Empfänger; nicht verknüpfte, nicht eingerichtete oder unbekannte Tools bekommen nichts. Pro
   Tool in Reihenfolge, verschiedene Tools parallel, 5 s Timeout, erst nach der Antwort (`after()`).
 * **Anlegen beim Tool** (Idee Q1, `app/lib/linked-create.ts`, Vertrag in suite-kit `src/linked-create.ts`): Ist ein
-  Termin noch nicht mit dem Zeitplan, mit Schichten bzw. mit Wichteln verknüpft, zeigt „Verknüpfungen“ den Knopf „Im
-  Zeitplan anlegen“, „In Schichten anlegen“ (nicht im Einladungsmodus) bzw. „In Wichteln anlegen“. Vorher fragt rsvp-app das Tool
+  Termin noch nicht mit dem Zeitplan, mit Schichten, mit Wichteln bzw. mit einem Ticker verknüpft, zeigt „Verknüpfungen“
+  den Knopf „Im Zeitplan anlegen“, „In Schichten anlegen“ (nicht im Einladungsmodus), „In Wichteln anlegen“ bzw. „Im
+  Ticker anlegen“. Vorher fragt rsvp-app das Tool
   (`event-create-status`, im Suspense-Rahmen, 5 s Timeout), ob das Konto dort anlegen darf. Das Event gehört dem Konto im
   Tool, das über den Konten-Verbund mit dem eigenen verknüpft ist (gesendet werden die eigene Konto-ID und, falls man
   sich hier über das Tool anmeldet, die Konto-ID dort); ohne Verknüpfung steht statt des Knopfs ein Anmelde-Link. Der
@@ -535,6 +537,30 @@ sehen „Infos für Gäste“; jeder Klick erzeugt einen frischen, 10 Minuten g�
 `pageId`, `rsvpEventId` und `rsvpId` – keine Namen. Die Startseite legt damit eine Gast-Sitzung für die Seite an. Bei
 jeder Änderung einer Zusage geht `rsvp-change` an `<Startseite>/api/rsvp-webhook`; `attending: false` beendet dort den
 Zugang. Feste Prüfnachrichten in `tests/unit/infopage.test.ts` und in der Startseite (`tests/unit/guest.test.ts`).
+
+## 📰 Verknüpfung mit dem Live-Ticker
+
+Ein Termin kann mit einem **Live-Ticker** verknüpft werden (eigenes Repo `ticker`, Idee N16, dort `docs/KONZEPT.md`
+Abschnitt 16). Gäste sehen dann „📰 Live-Ticker“ - nur ein Link auf `<Ticker>/rsvp/<Ticker-ID>`, der zum Ticker
+weiterleitet, sobald er läuft. Bei Sitzungen und Versammlungen mit **„Kommen und Gehen protokollieren“** meldet der
+Termin jeden Ein- und Auscheck an den Ticker (Scan, Gästeliste, einzelne Personen, Sitzungsleitung im Abstimmungstool,
+„Letzte Änderung zurücknehmen“ als `undo`): wie viele kamen bzw. gingen und wie viele jetzt da sind. Der Ticker fasst
+5 Minuten zu einem Beitrag zusammen („👥 Seit 18:00 kamen 12, ging 1 – jetzt 31 da“), ab Werk als Vorschlag.
+
+**Namen nur mit doppelter Freigabe:** „Namen an den Ticker“ am Termin (`Event.tickerNames`, ab Werk aus) schickt die
+Namen der Personen mit (Begleitungen ohne Namen zählen nur mit), und nur wenn der Ticker bei der Quelle „Namen zeigen“
+anhakt, stehen sie im Beitrag. Mit Freigabe sehen Gäste beim Termin einen Hinweis darauf.
+
+**Einrichten:** In beiden `.env`-Dateien dasselbe, **eigene** Secret (hier `TICKER_SECRET`, dort `RSVP_TICKER_SECRET`),
+dazu hier `TICKER_BASE_URL` und dort `RSVP_APP_BASE_URL`. Dann auf beiden Seiten die andere eintragen: im Ticker unter
+„Quellen“ den Link des Termins aus der Verwaltung (`<rsvp-app>/admin/events/<id>`), hier unter „Verknüpfungen“ →
+„Live-Ticker“ den Link des Tickers (`<Ticker>/admin/ticker/<id>`, gespeichert als `<Ticker>/rsvp/<id>`). Oder „Im Ticker
+anlegen“: legt über den Konten-Verbund einen Ticker als Entwurf mit dem Titel des Termins an, mit dem Termin schon als
+Quelle.
+
+**Technik:** Vertrag `ticker-event` aus suite-kit (Art `presence`, `POST <Ticker>/api/sources/event`), gesendet in
+`after()` mit 5 s Timeout und ohne Wiederholung (`app/lib/ticker.ts`, aufgerufen aus `app/lib/checkin.ts`). Der Ticker
+bekommt keine Zusagen und keinen Webhook `rsvp-change`.
 
 ## 🔐 Konto-Sicherheit
 
