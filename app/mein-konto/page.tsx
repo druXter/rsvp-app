@@ -8,6 +8,10 @@ import { getCurrentUser } from '../lib/auth'
 import { hideAccountInvite, logoutGuestUser, updateGuestProfile } from './actions'
 import { inputClass } from '../ui/kit'
 import AccountPushToggle from './account-push-toggle'
+import { accountToolLinks, type AccountToolLink } from '../lib/account-tools'
+import { TOOL_LINKS } from '../lib/linked-tools-store'
+import { Suspense } from 'react'
+import { loadToolOverviews } from '../lib/tool-overview'
 
 
 /**
@@ -34,7 +38,7 @@ export default async function MeinKontoPage() {
 
   const memberships = await prisma.guestUserSeries.findMany({
     where: { guestUserId: guestUser.id },
-    include: { series: { include: { events: { orderBy: { date: 'asc' } } } } },
+    include: { series: { include: { events: { orderBy: { date: 'asc' }, include: { toolLinks: TOOL_LINKS } } } } },
     orderBy: { createdAt: 'asc' }
   })
 
@@ -48,9 +52,10 @@ export default async function MeinKontoPage() {
   // und Einzel-Events, auf die es mit dem Konto geantwortet hat - wie ein Termin einer Reihe, bis 48 h nach Beginn.
   const memberSeriesIds = new Set(memberships.map(m => m.seriesId))
   const rsvpByEvent = new Map(participants.flatMap(p => p.rsvps).map(r => [r.eventId, r]))
+  const participantByEvent = new Map(participants.flatMap(p => p.rsvps.map(r => [r.eventId, p] as const)))
   const [invites, answeredSingle] = await Promise.all([
-    prisma.guestUserEvent.findMany({ where: { guestUserId: guestUser.id }, include: { event: { include: { series: true } } } }),
-    prisma.event.findMany({ where: { seriesId: null, id: { in: participants.filter(p => !p.seriesId).flatMap(p => p.rsvps.map(r => r.eventId)) } }, include: { series: true } })
+    prisma.guestUserEvent.findMany({ where: { guestUserId: guestUser.id }, include: { event: { include: { series: true, toolLinks: TOOL_LINKS } } } }),
+    prisma.event.findMany({ where: { seriesId: null, id: { in: participants.filter(p => !p.seriesId).flatMap(p => p.rsvps.map(r => r.eventId)) } }, include: { series: true, toolLinks: TOOL_LINKS } })
   ])
   // Ausgeblendet bleibt ausgeblendet - auch wenn das Konto auf den Termin schon geantwortet hat
   const hiddenEvents = new Set(invites.filter(i => i.hiddenAt).map(i => i.eventId))
@@ -86,14 +91,22 @@ export default async function MeinKontoPage() {
           </div>
         </div>
 
+        {/* Aus anderen Tools (Idee Q15): z.B. der eigene Stand in Gruppenkassen - lädt nach, ohne die Seite aufzuhalten */}
+        <Suspense fallback={null}>
+          <ToolOverviews guestUserId={guestUser.id} />
+        </Suspense>
+
         {otherEvents.length > 0 && (
           <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-4" data-testid="other-events">
             <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Weitere Termine</h2>
             <div className="space-y-2">
               {otherEvents.map(event => {
                 const inviteId = inviteByEvent.get(event.id)
+                const participant = participantByEvent.get(event.id)
+                const tools = participant ? accountToolLinks(event, rsvpByEvent.get(event.id), participant) : []
                 return (
-                  <div key={event.id} className="flex items-center gap-2">
+                  <div key={event.id} className="space-y-1">
+                  <div className="flex items-center gap-2">
                     <Link
                       href={event.series ? `/reihe/${event.series.slug}/${event.slug}` : `/${event.slug}`}
                       className="flex flex-1 justify-between items-center p-3 rounded border border-gray-200 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950 transition"
@@ -110,6 +123,8 @@ export default async function MeinKontoPage() {
                         <button type="submit" title="Ausblenden" aria-label={`${event.title} ausblenden`} className="p-2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">✕</button>
                       </form>
                     )}
+                  </div>
+                  <ToolLinks title={event.title} links={tools} />
                   </div>
                 )
               })}
@@ -140,10 +155,11 @@ export default async function MeinKontoPage() {
                     {events.map(event => {
                       const rsvp = rsvpByEventId.get(event.id)
                       const formattedDate = formatEventDate(event, 'short')
+                      const tools = participant ? accountToolLinks({ ...event, series: m.series }, rsvp, participant) : []
 
                       return (
+                        <div key={event.id} className="space-y-1">
                         <Link
-                          key={event.id}
                           href={`/reihe/${m.series.slug}/${event.slug}`}
                           className="flex justify-between items-center p-3 rounded border border-gray-200 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950 transition"
                         >
@@ -153,6 +169,8 @@ export default async function MeinKontoPage() {
                           </div>
                           <AnswerBadge rsvp={rsvp} />
                         </Link>
+                        <ToolLinks title={event.title} links={tools} />
+                        </div>
                       )
                     })}
                   </div>
@@ -199,6 +217,51 @@ export default async function MeinKontoPage() {
 
       </div>
     </main>
+  )
+}
+
+/** Abschnitt „Aus anderen Tools“: nur Tools mit Freigabe und mindestens einem Eintrag, sonst nichts. */
+async function ToolOverviews({ guestUserId }: { guestUserId: string }) {
+  const overviews = await loadToolOverviews(guestUserId)
+  if (overviews.length === 0) return null
+  const tone = { positive: 'text-green-700 dark:text-green-300', negative: 'text-red-700 dark:text-red-300', neutral: 'text-gray-600 dark:text-gray-400' } as const
+  return (
+    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-4" data-testid="tool-overviews">
+      <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Aus anderen Tools</h2>
+      {overviews.map(overview => (
+        <div key={overview.app} className="space-y-2">
+          <p className="text-xs text-gray-500 dark:text-gray-400">{overview.host}</p>
+          {overview.items.map(item => (
+            <a key={item.url} href={item.url} rel="noreferrer"
+              className="flex justify-between items-center gap-3 p-3 rounded border border-gray-200 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950 transition">
+              <div className="min-w-0">
+                <p className="font-medium text-gray-900 dark:text-gray-100">{item.title}</p>
+                {item.detail && <p className={`text-sm ${tone[item.tone ?? 'neutral']}`}>{item.detail}</p>}
+              </div>
+              {item.badge && <span className="text-xs px-2 py-1 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 whitespace-nowrap">{item.badge}</span>}
+            </a>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Verknüpfte Tools eines Termins (Idee Q15, app/lib/account-tools.ts): normale <a>, kein <Link> - die Sprünge leiten
+ * auf fremde Domains weiter.
+ */
+function ToolLinks({ title, links }: { title: string; links: AccountToolLink[] }) {
+  if (links.length === 0) return null
+  return (
+    <nav aria-label={`Tools zu ${title}`} className="flex flex-wrap gap-2 pl-3" data-testid="account-tools">
+      {links.map(link => (
+        <a key={link.key} href={link.href} rel="noreferrer"
+          className="text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+          {link.label}
+        </a>
+      ))}
+    </nav>
   )
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGuestsReply, readWichtelnChoice, readWichtelnSettings, verifyGuestsRequest, wichtelnGuestOf, wichtelnRsvpChange } from '../../app/lib/wichteln'
+import { createGuestsReply, createWichtelOpenLink, isWichtelnConfirmed, readWichtelnChoice, readWichtelnSettings, verifyGuestsRequest, wichtelnGuestOf, wichtelnRsvpChange } from '../../app/lib/wichteln'
 
 // Vertrag mit Wichteln (app/lib/wichteln.ts). Dieselben festen Nachrichten prüft Wichteln in tests/unit/rsvp-token.test.ts -
 // so sprechen beide Seiten dasselbe Format, nicht nur diese Implementierung mit sich.
@@ -13,6 +13,8 @@ const REQUEST = 'eyJ0eXAiOiJ3aWNodGVsLWd1ZXN0cy1yZXF1ZXN0IiwiYXVkIjoiaHR0cHM6Ly9
 const GUESTS = 'eyJ0eXAiOiJ3aWNodGVsLWd1ZXN0cyIsImF1ZCI6Imh0dHBzOi8vd2ljaHRlbG4uZXhhbXBsZS50ZXN0Iiwid2ljaHRlbG5FdmVudElkIjoiY213aWNodGVsZXZlbnQwMDAxIiwicnN2cEV2ZW50SWQiOiJjbXJzdnBldmVudDAwMDAwMDAxIiwiZ3Vlc3RzIjpbeyJyc3ZwSWQiOiJjbXJzdnBhbm5hMDAwMDAwMDEiLCJuYW1lIjoiQW5uYSIsImVtYWlsIjoiYW5uYUBleGFtcGxlLnRlc3QifV0sImlhdCI6MTc5NjEyNjQwMCwiZXhwIjoxNzk2MTI2NzAwfQ.UAwlpgCp_J-1OoYolo7_4a1Mi8EPrBjDhn2EScr-bvs'
 // Seit 2026-12-19: joined bei „Häkchen gilt als Zusage“ (Anna), Bert ohne
 const GUESTS_JOINED = 'eyJ0eXAiOiJ3aWNodGVsLWd1ZXN0cyIsImF1ZCI6Imh0dHBzOi8vd2ljaHRlbG4uZXhhbXBsZS50ZXN0Iiwid2ljaHRlbG5FdmVudElkIjoiY213aWNodGVsZXZlbnQwMDAxIiwicnN2cEV2ZW50SWQiOiJjbXJzdnBldmVudDAwMDAwMDAxIiwiZ3Vlc3RzIjpbeyJyc3ZwSWQiOiJjbXJzdnBhbm5hMDAwMDAwMDEiLCJuYW1lIjoiQW5uYSIsImVtYWlsIjoiYW5uYUBleGFtcGxlLnRlc3QiLCJqb2luZWQiOnRydWV9LHsicnN2cElkIjoiY21yc3ZwYmVydDAwMDAwMDAxIiwibmFtZSI6IkJlcnQiLCJlbWFpbCI6ImJlcnRAZXhhbXBsZS50ZXN0In1dLCJpYXQiOjE3OTYxMjY0MDAsImV4cCI6MTc5NjEyNjcwMH0.UAU3psCRm2TZL4P8jx8_I8Bm8Y_jIFWGhD-gYp1zTiY'
+// „🎁 Zum Wichteln“ (wichtel-open, seit 2026-12-19) - dieselbe Nachricht prüft Wichteln
+const OPEN = 'eyJ0eXAiOiJ3aWNodGVsLW9wZW4iLCJhdWQiOiJodHRwczovL3dpY2h0ZWxuLmV4YW1wbGUudGVzdCIsIndpY2h0ZWxuRXZlbnRJZCI6ImNtd2ljaHRlbGV2ZW50MDAwMSIsInJzdnBFdmVudElkIjoiY21yc3ZwZXZlbnQwMDAwMDAwMSIsInJzdnBJZCI6ImNtcnN2cGFubmEwMDAwMDAwMSIsImlhdCI6MTc5NjEyNjQwMCwiZXhwIjoxNzk2MTI2NTIwfQ.OyxIJzVoPB1PzAgmOZZQaeShwvj8lbdcRwml1QpMNsI'
 const CHANGE = 'eyJ0eXAiOiJyc3ZwLWNoYW5nZSIsImF1ZCI6Imh0dHBzOi8vd2ljaHRlbG4uZXhhbXBsZS50ZXN0Iiwid2ljaHRlbG5FdmVudElkIjoiY213aWNodGVsZXZlbnQwMDAxIiwicnN2cEV2ZW50SWQiOiJjbXJzdnBldmVudDAwMDAwMDAxIiwiaWF0IjoxNzk2MTI2NDAwLCJleHAiOjE3OTYxMjcwMDB9.2uE_YWKrcp2OS1wwi54Zlk5T4TvHbkZ6CdZbcmaiT00'
 
 describe('wichtel-guests-request', () => {
@@ -75,5 +77,20 @@ describe('Häkchen gilt als Zusage (Event.wichtelnDirectJoin)', () => {
     expect(readWichtelnSettings(form({ wichtelnSettingsShown: '1', wichtelnDirectJoin: 'on' }))).toEqual({ wichtelnDirectJoin: true })
     expect(readWichtelnSettings(form({ wichtelnSettingsShown: '1' }))).toEqual({ wichtelnDirectJoin: false })
     expect(readWichtelnSettings(form({}))).toEqual({})
+  })
+})
+
+describe('wichtel-open („🎁 Zum Wichteln“)', () => {
+  it('feste Nachricht wie in Wichteln, 2 Minuten gültig', () => {
+    const link = { type: 'wichteln', url: `${WICHTELN}/rsvp/${ids.wichtelnEventId}`, origin: WICHTELN, remoteEventId: ids.wichtelnEventId }
+    expect(createWichtelOpenLink({ link, rsvpEventId: ids.rsvpEventId, rsvpId: 'cmrsvpanna00000001' }, secret, { now })).toBe(OPEN)
+  })
+
+  it('zählt nur Zusagen, die beim Wichteln nicht abgewählt sind', () => {
+    const rsvp = { isAttending: true, isOnWaitlist: false, wichtelnOptOut: false }
+    expect(isWichtelnConfirmed(rsvp, { isVerified: false }, false)).toBe(true)
+    expect(isWichtelnConfirmed({ ...rsvp, wichtelnOptOut: true }, { isVerified: false }, false)).toBe(false)
+    expect(isWichtelnConfirmed({ ...rsvp, isOnWaitlist: true }, { isVerified: false }, false)).toBe(false)
+    expect(isWichtelnConfirmed(rsvp, { isVerified: false }, true)).toBe(false)
   })
 })

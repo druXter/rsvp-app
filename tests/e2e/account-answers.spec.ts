@@ -1,6 +1,7 @@
 import { expect, test, type Browser } from '@playwright/test'
 import type { GuestUser } from '@prisma/client'
-import { createAccount, createEvent, createGuestUser, plantGuestSession, prisma } from './helpers'
+import { createAccount, createEvent, createGuestUser, linkTool, plantGuestSession, prisma } from './helpers'
+import { TEST_TIMELINE_BASE_URL, TEST_WICHTELN_BASE_URL } from '../../playwright.config'
 
 // Wer angemeldet ist, antwortet immer mit seinem Konto (app/lib/account-participant.ts) - auch bei Einzel-Events ohne
 // Konto-Pflicht. Eine frühere Antwort ohne Konto mit genau der Adresse des Kontos wird übernommen, wenn diese Adresse dort bestätigt
@@ -84,4 +85,36 @@ test('frühere Antwort ohne Konto mit derselben, aber nie bestätigten Adresse b
   const own = await prisma.participant.findFirstOrThrow({ where: { guestUserId: guest.id } })
   expect(own.id).not.toBe(planted.id)
   expect(own).toMatchObject({ email: guest.email, isVerified: true })
+})
+
+test('Mein Konto zeigt bei einer Zusage die verknüpften Tools (Idee Q15), bei Absage und Abwahl nicht', async ({ browser }) => {
+  const owner = await createAccount('CREATOR')
+  const event = await createEvent(owner, { title: 'Biernachten Test', formConfig: FORM, date: new Date(Date.now() + 3 * DAY) })
+  await linkTool(event, 'wichteln', `${TEST_WICHTELN_BASE_URL}/rsvp/cmwichtelmk${Date.now().toString(36)}`)
+  await linkTool(event, 'timeline', `${TEST_TIMELINE_BASE_URL}/rsvp/cmzeitplanmk${Date.now().toString(36)}`)
+  const guest = await createGuestUser()
+  const page = await asGuest(browser, guest)
+  await page.goto(`/${event.slug}`)
+  await page.locator('input[name="isAttending"][value="true"]').check()
+  await page.getByRole('button', { name: 'Antwort absenden' }).click()
+  await expect(page.getByText('Danke für deine Anmeldung!')).toBeVisible()
+
+  await page.goto('/mein-konto')
+  const tools = page.getByRole('navigation', { name: 'Tools zu Biernachten Test' })
+  await expect(tools.getByRole('link', { name: '🕒 Zeitplan' })).toHaveAttribute('href', `/api/timeline-link/${event.id}`)
+  await expect(tools.getByRole('link', { name: '🎁 Wichteln' })).toHaveAttribute('href', `/api/wichteln-link/${event.id}`)
+  // Der Sprung erkennt die Person an der Sitzung des Kontos - ohne Token (Wichteln selbst läuft hier nicht)
+  const landed = page.waitForRequest(request => request.url().startsWith(`${TEST_WICHTELN_BASE_URL}/rsvp/`))
+  await tools.getByRole('link', { name: '🎁 Wichteln' }).click()
+  expect(new URL((await landed).url()).searchParams.get('t')).toBeTruthy()
+  await page.goto('/mein-konto')
+
+  // Beim Wichteln abgewählt: nur noch der Zeitplan; abgesagt: keine Tools
+  const rsvp = await prisma.rsvp.findFirstOrThrow({ where: { eventId: event.id } })
+  await prisma.rsvp.update({ where: { id: rsvp.id }, data: { wichtelnOptOut: true } })
+  await page.reload()
+  await expect(tools.getByRole('link')).toHaveText(['🕒 Zeitplan'])
+  await prisma.rsvp.update({ where: { id: rsvp.id }, data: { isAttending: false } })
+  await page.reload()
+  await expect(page.getByTestId('account-tools')).toHaveCount(0)
 })

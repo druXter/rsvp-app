@@ -28,7 +28,8 @@ import { guestPersons } from '../../../lib/guest-persons'
 import { guestTicketing } from '../../../lib/guest-ticketing'
 import { TOOL_LINKS } from '../../../lib/linked-tools-store'
 import { isTimelineConfirmed, timelineLinkOf } from '../../../lib/timeline'
-import { wichtelnLinkOf } from '../../../lib/wichteln'
+import { isWichtelnConfirmed, wichtelnLinkOf } from '../../../lib/wichteln'
+import WichtelnBox from '../../../ui/wichteln-box'
 import { maybeForForm } from '../../../lib/maybe'
 import { deadlinePassed, formatDeadline } from '../../../lib/rsvp-deadline'
 import EventHeader from '../../../ui/event-header'
@@ -240,6 +241,9 @@ export default async function SeriesEventPage({
         {/* Infos für Gäste (Idee L38): Seite mit Gäste-Bereich in der Startseite, nur für Zusagen, die zählen */}
         {infoPageLinkOf(event) && existingRsvp && participant && 'id' in participant && isConfirmedRsvp(existingRsvp, participant, series.requireVerification) && (
           <InfoPageBox eventId={event.id} editToken={token} />
+        )}
+        {wichtelnLinkOf(event) && existingRsvp && participant && 'id' in participant && isWichtelnConfirmed(existingRsvp, participant, series.requireVerification) && (
+          <WichtelnBox eventId={event.id} editToken={token} className="mt-4" />
         )}
 
         {/* Rückbestätigung (Idee L30): „Kommst du noch?“ mit Knöpfen, nur für die eigene feste Zusage */}

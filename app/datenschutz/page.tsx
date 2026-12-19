@@ -161,7 +161,10 @@ export default function DatenschutzPage() {
             Kennung, die nur für dieses eine Tool gilt</strong> - nie deine E-Mail-Adresse, Telefonnummer,
             Essenswünsche oder Antworten, und keine Kennung, mit der verschiedene Tools dich miteinander verknüpfen
             könnten. Wir speichern, welchem Tool du zugestimmt hast, die Kennung und wann du die Anmeldung zuletzt
-            genutzt hast. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO); du kannst sie unter
+            genutzt hast. Öffnest du &quot;Mein Konto&quot;, fragen wir jedes Tool, dem du zugestimmt hast, mit einer
+            signierten Anfrage und derselben Kennung nach einer kurzen Übersicht für dich (etwa deinem Stand in einer
+            Gruppenkasse des Haushaltsbuchs) und zeigen sie an; gespeichert wird davon nichts. Rechtsgrundlage ist deine
+            Einwilligung (Art. 6 Abs. 1 lit. a DSGVO); du kannst sie unter
             &quot;⚙️ Konto-Einstellungen&quot; jederzeit entziehen. Eine dort bereits laufende Anmeldung endet dann
             spätestens nach 24 Stunden. Was das andere Tool speichert, steht in dessen Datenschutzerklärung.
           </p>

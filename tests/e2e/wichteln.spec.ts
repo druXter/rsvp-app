@@ -200,3 +200,31 @@ test('Einstellung „Häkchen gilt als Zusage“: für neue Verknüpfungen an, b
   expect((await save({})).status()).toBe(303)
   expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).wichtelnDirectJoin).toBe(false)
 })
+
+test('„🎁 Zum Wichteln“: Knopf nur für Zusagen, die zählen; signierter Sprung mit der Zusage, abgewählt zurück zum Termin', async ({ page, request: http }) => {
+  const { event, remote } = await linkedEvent()
+  const anna = await createRsvp(event, { name: 'Anna' })
+  const token = anna.participant.editToken!
+  const jump = (t: string) => http.get(`/api/wichteln-link/${event.id}?token=${encodeURIComponent(t)}`, { maxRedirects: 0 })
+
+  await page.goto(`/${event.slug}?token=${token}`)
+  await expect(page.getByTestId('wichteln-box')).toBeVisible()
+  const response = await jump(token)
+  expect(response.status()).toBe(303)
+  const target = new URL(response.headers()['location'])
+  expect(`${target.origin}${target.pathname}`).toBe(`${TEST_WICHTELN_BASE_URL}/rsvp/${remote}`)
+  const message = target.searchParams.get('t')!
+  const [payload, signature] = message.split('.')
+  expect(signature).toBe(createHmac('sha256', TEST_WICHTELN_SECRET).update(payload).digest('base64url'))
+  expect(decodeCouplingToken(message)).toEqual({
+    typ: 'wichtel-open', aud: TEST_WICHTELN_BASE_URL, wichtelnEventId: remote, rsvpEventId: event.id, rsvpId: anna.rsvp.id, iat: expect.any(Number), exp: expect.any(Number)
+  })
+
+  // Abgewählt: kein Knopf, der Sprung führt zurück zum Termin
+  await prisma.rsvp.update({ where: { id: anna.rsvp.id }, data: { wichtelnOptOut: true } })
+  await page.reload()
+  await expect(page.getByTestId('wichteln-box')).toHaveCount(0)
+  expect(new URL((await jump(token)).headers()['location']).pathname).toBe(`/${event.slug}`)
+  // Fremder Link: ebenso
+  expect(new URL((await jump('falsch')).headers()['location']).origin).toBe(OWN)
+})

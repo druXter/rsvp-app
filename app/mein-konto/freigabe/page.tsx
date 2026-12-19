@@ -54,7 +54,12 @@ export default async function FreigabePage({ searchParams }: { searchParams: Pro
               </ul>
               <p className="text-gray-600 dark:text-gray-400">
                 <strong>Nicht</strong> übertragen werden deine E-Mail-Adresse, Telefonnummer, Essenswünsche und Antworten.
-                Dort bekommst du kein Verwaltungskonto, nur die Anmeldung als Teilnehmer:in.
+                Dort bekommst du keine Verwaltungsrechte - nur die Anmeldung als Teilnehmer:in bzw. ein Konto für das, wozu
+                du eingeladen bist (etwa eine Gruppenkasse).
+              </p>
+              <p className="text-gray-600 dark:text-gray-400">
+                Unter &quot;Mein Konto&quot; fragen wir dieses Tool dann nach einer kurzen Übersicht für dich (etwa deinem
+                Stand in einer Gruppenkasse) - mit derselben Kennung, ohne weitere Angaben.
               </p>
               <p className="text-gray-600 dark:text-gray-400">
                 Wir merken uns deine Zustimmung, damit du nicht jedes Mal gefragt wirst. Entziehen kannst du sie
