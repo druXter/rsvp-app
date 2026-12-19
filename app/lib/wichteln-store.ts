@@ -19,20 +19,21 @@ export async function linkedWichtelnEvent(message: WichtelnRequest) {
 /**
  * Alle Zusagen des Termins, die für Wichteln zählen, mit E-Mail; jede Adresse einmal (die älteste Zusage). Ohne die,
  * die im Formular „Beim Wichteln mitmachen“ abgewählt haben (Rsvp.wichtelnOptOut) - Wichteln behandelt sie wie eine
- * zurückgezogene Zusage.
+ * zurückgezogene Zusage. Mit „Häkchen gilt als Zusage“ (Event.wichtelnDirectJoin) tragen die, die es selbst gesetzt
+ * haben, `joined` (app/lib/wichteln.ts).
  */
-export async function wichtelnGuests(event: { id: string; requireVerification: boolean; series: { requireVerification: boolean } | null }): Promise<WichtelnGuest[]> {
+export async function wichtelnGuests(event: { id: string; requireVerification: boolean; wichtelnDirectJoin: boolean; series: { requireVerification: boolean } | null }): Promise<WichtelnGuest[]> {
   const requireVerification = event.series ? event.series.requireVerification : event.requireVerification
   const rsvps = await prisma.rsvp.findMany({
     where: { eventId: event.id, isAttending: true, isOnWaitlist: false, wichtelnOptOut: false },
-    select: { id: true, isAttending: true, isOnWaitlist: true, participant: { select: { name: true, email: true, isVerified: true } } },
+    select: { id: true, isAttending: true, isOnWaitlist: true, wichtelnOptIn: true, participant: { select: { name: true, email: true, isVerified: true } } },
     orderBy: { createdAt: 'asc' },
     take: MAX_GUESTS
   })
   const seen = new Set<string>()
   const guests: WichtelnGuest[] = []
   for (const rsvp of rsvps) {
-    const guest = wichtelnGuestOf(rsvp, rsvp.participant, requireVerification)
+    const guest = wichtelnGuestOf(rsvp, rsvp.participant, requireVerification, event.wichtelnDirectJoin)
     if (!guest || seen.has(guest.email)) continue
     seen.add(guest.email)
     guests.push(guest)

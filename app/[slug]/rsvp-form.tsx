@@ -86,8 +86,9 @@ export default function RsvpForm({
   household?: { label: string; rows: HouseholdFormRow[]; extraPersons: number } | null;
   // Antwortfrist (app/lib/rsvp-deadline.ts): Datum als Text und ob sie abgelaufen ist (dann nur noch lesen).
   deadline?: { label: string; passed: boolean } | null;
-  // Termin mit verknüpftem Wichteln (app/lib/wichteln.ts): Häkchen „Beim Wichteln mitmachen“, Standard an.
-  wichteln?: boolean;
+  // Termin mit verknüpftem Wichteln (app/lib/wichteln.ts): Häkchen „Beim Wichteln mitmachen“. 'invite': Standard an,
+  // Wichteln lädt per Mail ein. 'direct' (Event.wichtelnDirectJoin): startet leer, angehakt ist man direkt dabei.
+  wichteln?: false | 'invite' | 'direct';
   // „Vielleicht“ (app/lib/maybe.ts): null = gerade nicht wählbar (aus, oder zu kurz vor dem Stichtag)
   maybe?: MaybeForForm | null;
 }) {
@@ -505,12 +506,14 @@ export default function RsvpForm({
 
           {wichteln && (
             <div>
-              <input type="hidden" name="wichtelnShown" value="1" />
+              <input type="hidden" name="wichtelnShown" value={wichteln === 'direct' ? 'direct' : '1'} />
               <label className="flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200 cursor-pointer">
-                <input type="checkbox" name="wichtelnJoin" defaultChecked={!rsvp?.wichtelnOptOut} className="w-4 h-4 mt-0.5" />
+                <input type="checkbox" name="wichtelnJoin" defaultChecked={wichteln === 'direct' ? !!rsvp?.wichtelnOptIn : !rsvp?.wichtelnOptOut} className="w-4 h-4 mt-0.5" />
                 <span>
                   🎁 Beim Wichteln mitmachen
-                  <span className="block text-xs text-gray-500 dark:text-gray-400">Du bekommst eine Einladung zum Wichteln per Mail und entscheidest dort. Ohne Häkchen kommt keine Einladung. Schon beim Wichteln dabei? Dann tritt bitte dort über deinen persönlichen Link aus.</span>
+                  <span className="block text-xs text-gray-500 dark:text-gray-400">{wichteln === 'direct'
+                    ? 'Mit Häkchen bist du beim Wichteln dabei und bekommst eine Mail mit deinem persönlichen Link, etwa für deinen Wunschzettel. Ohne Häkchen machst du nicht mit. Schon dabei und doch keine Lust? Dann tritt bitte dort über deinen persönlichen Link aus.'
+                    : 'Du bekommst eine Einladung zum Wichteln per Mail und entscheidest dort. Ohne Häkchen kommt keine Einladung. Schon beim Wichteln dabei? Dann tritt bitte dort über deinen persönlichen Link aus.'}</span>
                 </span>
               </label>
             </div>

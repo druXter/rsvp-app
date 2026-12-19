@@ -10,8 +10,10 @@ import {
  *
  * - wichtel-guests-request { typ, aud, wichtelnEventId, rsvpEventId, iat, exp } - Wichteln -> rsvp-app an
  *   /api/wichteln/guests. Antwort wichtel-guests { typ, aud, wichtelnEventId, rsvpEventId, guests: [{ rsvpId, name,
- *   email }], iat, exp }: alle Zusagen, die bei verknüpften Tools zählen (isConfirmedRsvp), mit E-Mail - Wichteln lädt
- *   sie zum Wichteln ein. Keine Begleitungen, keine weiteren Angaben.
+ *   email, joined? }], iat, exp }: alle Zusagen, die bei verknüpften Tools zählen (isConfirmedRsvp), mit E-Mail - Wichteln
+ *   lädt sie zum Wichteln ein. `joined: true` (seit 2026-12-19, nur mit Event.wichtelnDirectJoin): Die Person hat im
+ *   Formular selbst „Beim Wichteln mitmachen“ angehakt und ist dort direkt dabei, ohne Einladung. Fehlt das Feld (ältere
+ *   Version), lädt Wichteln wie bisher ein. Keine Begleitungen, keine weiteren Angaben.
  * - rsvp-change { typ, aud, wichtelnEventId, rsvpEventId, iat, exp } - rsvp-app -> Wichteln an /api/rsvp-webhook nach
  *   jeder Änderung einer Zusage. Nur ein Anstoß ohne Inhalt; Wichteln holt daraufhin die Gästeliste.
  *
@@ -41,19 +43,40 @@ export function verifyGuestsRequest(token: unknown, options: { secret: string; a
   return verified ? { wichtelnEventId: verified.envelope.remoteEventId, rsvpEventId: verified.envelope.rsvpEventId } : null
 }
 
-export type WichtelnGuest = { rsvpId: string; name: string; email: string }
+export type WichtelnGuest = { rsvpId: string; name: string; email: string; joined?: true }
 
-/** Eine Zusage für Wichteln: zählt sie (zugesagt, nicht Warteliste, ggf. verifiziert) und hat sie eine Adresse? */
+/**
+ * Eine Zusage für Wichteln: zählt sie (zugesagt, nicht Warteliste, ggf. verifiziert) und hat sie eine Adresse? `joined`
+ * nur, wenn das Häkchen als Zusage galt (directJoin) und die Person es selbst gesetzt hat.
+ */
 export function wichtelnGuestOf(
-  rsvp: { id: string; isAttending: boolean; isOnWaitlist: boolean },
+  rsvp: { id: string; isAttending: boolean; isOnWaitlist: boolean; wichtelnOptIn?: boolean },
   participant: { name: string; email: string | null; isVerified: boolean },
-  requireVerification: boolean
+  requireVerification: boolean,
+  directJoin = false
 ): WichtelnGuest | null {
   if (!isConfirmedRsvp(rsvp, participant, requireVerification)) return null
   const email = participant.email?.trim().toLowerCase()
   const name = participant.name.trim().slice(0, 200)
   if (!email || !name) return null
-  return { rsvpId: rsvp.id, name, email }
+  return directJoin && rsvp.wichtelnOptIn ? { rsvpId: rsvp.id, name, email, joined: true } : { rsvpId: rsvp.id, name, email }
+}
+
+/** Termin-Formular: nur wenn das Feld gezeigt wurde (`wichtelnSettingsShown`), sonst bleibt es, wie es ist. */
+export function readWichtelnSettings(formData: FormData): { wichtelnDirectJoin?: boolean } {
+  if (!formData.has('wichtelnSettingsShown')) return {}
+  return { wichtelnDirectJoin: formData.get('wichtelnDirectJoin') === 'on' }
+}
+
+/**
+ * Antwortformular: Häkchen „Beim Wichteln mitmachen“ auswerten. Nur wenn es gezeigt wurde (`wichtelnShown`; „direct“,
+ * wenn es als Zusage galt). Ohne Häkchen keine Einladung (wichtelnOptOut); als Zusage gesetzt: wichtelnOptIn.
+ */
+export function readWichtelnChoice(formData: FormData): { wichtelnOptOut?: boolean; wichtelnOptIn?: boolean } {
+  const shown = formData.get('wichtelnShown')
+  if (shown === null) return {}
+  const join = formData.get('wichtelnJoin') === 'on'
+  return { wichtelnOptOut: !join, wichtelnOptIn: shown === 'direct' && join }
 }
 
 /** Antwort wichtel-guests (5 Minuten gültig). */

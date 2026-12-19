@@ -20,6 +20,7 @@ import { parseEuro, WishInputError } from './lib/wishlist'
 import { answerReconfirmation, type ReconfirmAnswer } from './lib/reconfirm-store'
 import { setPinCookie } from './lib/pin'
 import { participantForLink } from './lib/edit-link'
+import { readWichtelnChoice } from './lib/wichteln'
 
 
 /**
@@ -78,8 +79,9 @@ export async function submitRsvp(formData: FormData) {
         bringSlotIds: formData.has('bringSlotsShown') ? formData.getAll('bringSlot').map(String) : undefined,
         // Ticketkategorie (app/lib/tickets.ts): nur wenn das Formular sie gesendet hat
         ticketCategoryId: formData.has('ticketCategoryId') ? String(formData.get('ticketCategoryId')) : undefined,
-        // Wichteln (app/lib/wichteln.ts): nur wenn das Formular das Häkchen gezeigt hat; Häkchen weg = Opt-out
-        wichtelnOptOut: formData.has('wichtelnShown') ? formData.get('wichtelnJoin') !== 'on' : undefined
+        // Wichteln (app/lib/wichteln.ts): nur wenn das Formular das Häkchen gezeigt hat; Häkchen weg = Opt-out, als
+        // Zusage gesetzt = direkt dabei
+        ...readWichtelnChoice(formData)
       },
       guestUser
     )

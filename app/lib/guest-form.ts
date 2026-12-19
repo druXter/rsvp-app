@@ -12,7 +12,7 @@ export type ParticipantForForm = Pick<Participant, 'name' | 'email' | 'phone' | 
 
 export type RsvpForForm = Pick<Rsvp,
   'isAttending' | 'isMaybe' | 'isOnWaitlist' | 'drinksAlcohol' | 'additionalInfo' | 'bringingItem' | 'declineReason' |
-  'customAnswers' | 'ticketCategoryId' | 'paidAt' | 'shiftHelperId' | 'shiftCount' | 'wichtelnOptOut'>
+  'customAnswers' | 'ticketCategoryId' | 'paidAt' | 'shiftHelperId' | 'shiftCount' | 'wichtelnOptOut' | 'wichtelnOptIn'>
 
 export function participantForForm(p: ParticipantForForm | null): ParticipantForForm | null {
   if (!p) return null
@@ -28,6 +28,6 @@ export function rsvpForForm(r: RsvpForForm | null): RsvpForForm | null {
     isAttending: r.isAttending, isMaybe: r.isMaybe, isOnWaitlist: r.isOnWaitlist, drinksAlcohol: r.drinksAlcohol,
     additionalInfo: r.additionalInfo, bringingItem: r.bringingItem, declineReason: r.declineReason,
     customAnswers: r.customAnswers, ticketCategoryId: r.ticketCategoryId, paidAt: r.paidAt,
-    shiftHelperId: r.shiftHelperId, shiftCount: r.shiftCount, wichtelnOptOut: r.wichtelnOptOut
+    shiftHelperId: r.shiftHelperId, shiftCount: r.shiftCount, wichtelnOptOut: r.wichtelnOptOut, wichtelnOptIn: r.wichtelnOptIn
   }
 }

@@ -87,6 +87,8 @@ export type RsvpSubmissionInput = {
    * gezeigt (kein Wichteln verknüpft, Client-API) - dann bleibt die bisherige Wahl.
    */
   wichtelnOptOut?: boolean
+  /** Häkchen selbst gesetzt, als es als Zusage galt (Event.wichtelnDirectJoin) - undefined wie bei wichtelnOptOut. */
+  wichtelnOptIn?: boolean
   /**
    * NUR für die Client-API (app/api/v1/): Der Aufrufer ist dort per API-Token ein Mitglied der Reihe
    * (GuestUserSeries, wird vor dem Aufruf geprüft), das die Reihe über die PIN-geschützte Registrierung
@@ -461,6 +463,7 @@ export async function performRsvpSubmission(
       // Gleicher Zeitpunkt wie bisher: eine schon verschickte Erinnerung bleibt verschickt
       maybeRemindedAt: maybeRemindAt && existingRsvp?.maybeRemindAt?.getTime() === maybeRemindAt.getTime() ? existingRsvp.maybeRemindedAt : null,
       ...(input.wichtelnOptOut !== undefined ? { wichtelnOptOut: input.wichtelnOptOut } : {}),
+      ...(input.wichtelnOptIn !== undefined ? { wichtelnOptIn: input.wichtelnOptIn } : {}),
       // Rückbestätigung (app/lib/reconfirm.ts): Wer seine feste Zusage im Zeitraum selbst speichert, hat damit bestätigt.
       // Eine Absage oder die Warteliste beendet die Bestätigung, eine neue Zusage die Markierung „verfallen“.
       reconfirmedAt: isAttending && !isOnWaitlist ? existingRsvp?.reconfirmedAt ?? (reconfirmRunning(event) ? new Date() : null) : null,

@@ -517,6 +517,12 @@ Wichteln mitmachen“, standardmäßig gesetzt. Wer es abwählt (`Rsvp.wichtelnO
 lädt nicht ein bzw. lädt wieder aus, wer schon mitmacht, wird dort für die Verwaltung markiert. Wieder anhaken lädt
 erneut ein. Die Client-API ändert die Wahl nicht.
 
+**Häkchen als Zusage** (seit 2026-12-19, unter „Verknüpfungen“ „Häkchen gilt als Zusage zum Wichteln“,
+`Event.wichtelnDirectJoin`): für neue Verknüpfungen und „In Wichteln anlegen“ an, bestehende Verknüpfungen behalten den
+alten Ablauf. Das Häkchen startet dann leer. Wer es setzt (`Rsvp.wichtelnOptIn`), steht in der Gästeliste mit
+`joined: true` und ist beim Wichteln direkt dabei - Mail „Du bist dabei“ mit dem persönlichen Link statt Einladung und
+zweiter Bestätigung (nur vor der Auslosung, danach lädt Wichteln wie bisher ein). Ohne Häkchen keine Einladung.
+
 **Vertrag** (`app/lib/wichteln.ts`, Gegenstück in Wichteln `app/lib/rsvp/token.ts`): Format wie bei allen verknüpften
 Tools, `WICHTELN_SECRET`; feste Prüfnachrichten in `tests/unit/wichteln.test.ts` (auf beiden Seiten). 401 bei ungültiger
 Nachricht, 404 ohne Verknüpfung auf beiden Seiten.

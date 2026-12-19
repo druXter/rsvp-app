@@ -549,7 +549,9 @@ export default function DatenschutzPage() {
             eine Zusage, schicken wir Wichteln nur einen Hinweis mit den Kennungen der beiden Termine (ohne Namen), damit es
             die Liste neu abfragt. Im Antwortformular kannst du „Beim Wichteln mitmachen“ abwählen - dann geben wir deine
             Angaben nicht an Wichteln weiter. Ziehst du deine Zusage zurück oder wählst das Wichteln ab, lädt Wichteln dich
-            wieder aus, solange du dort noch nicht mitmachst. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse der Veranstalter:innen, die
+            wieder aus, solange du dort noch nicht mitmachst. Bei manchen Terminen gilt das Häkchen als Zusage: Es ist dann
+            nicht vorausgewählt, und setzt du es, teilen wir Wichteln zusätzlich mit, dass du mitmachen möchtest - du bist dort
+            direkt dabei und bekommst eine Mail mit deinem persönlichen Link. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse der Veranstalter:innen, die
             Gäste ihrer Veranstaltung zum Wichteln einzuladen).
           </p>
         </div>

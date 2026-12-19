@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http'
 import { expect, test } from '@playwright/test'
 import { signLinkMessage } from 'suite-kit'
 import { TEST_SEATING_SECRET, TEST_WICHTELN_BASE_URL, TEST_WICHTELN_SECRET, WICHTELN_PORT } from '../../playwright.config'
-import { BASE_URL, createAccount, createEvent, createRsvp, decodeCouplingToken, linkTool, prisma } from './helpers'
+import { BASE_URL, createAccount, createEvent, createRsvp, decodeCouplingToken, linkTool, login, prisma, readForm, submitForm } from './helpers'
 
 // Anbindung an Wichteln (app/lib/wichteln.ts, Gegenstück dort app/lib/rsvp/token.ts): Gästeliste nur für genau so
 // verknüpfte Termine und nur gültige Zusagen mit E-Mail; Anstoß rsvp-change bei jeder Änderung - ohne Namen.
@@ -140,4 +140,63 @@ test('Formular: „Beim Wichteln mitmachen“ ist vorausgewählt, abgewählt feh
   await page.goto(`/${other.slug}`)
   await page.locator('input[name="isAttending"][value="true"]').check()
   await expect(page.getByRole('checkbox', { name: /Beim Wichteln mitmachen/ })).toHaveCount(0)
+})
+
+test('„Häkchen gilt als Zusage“: startet leer, angehakt mit joined in der Gästeliste - im alten Ablauf nie', async ({ page, request: http }) => {
+  const { event, remote } = await linkedEvent()
+  const guests = async () => {
+    const response = await http.post('/api/wichteln/guests', { data: request(remote, event.id), headers: { 'content-type': 'text/plain' } })
+    return decodeCouplingToken(await response.text()).guests as { name: string; joined?: boolean }[]
+  }
+  await prisma.event.update({ where: { id: event.id }, data: { wichtelnDirectJoin: true, formConfig: JSON.stringify({ askEmail: true, askDiet: false, askAlcohol: false }) } })
+  const answer = async (name: string, join: boolean) => {
+    await page.goto(`/${event.slug}`)
+    await page.getByLabel('Dein Name').fill(name)
+    await page.locator('input[name="isAttending"][value="true"]').check()
+    const box = page.getByRole('checkbox', { name: /Beim Wichteln mitmachen/ })
+    await expect(box).not.toBeChecked()
+    await expect(page.getByText('Mit Häkchen bist du beim Wichteln dabei')).toBeVisible()
+    if (join) await box.check()
+    await page.getByLabel(/E-Mail/).first().fill(`direkt-${randomBytes(4).toString('hex')}@example.test`)
+    await page.getByRole('button', { name: 'Antwort absenden' }).click()
+    await expect(page.getByText('Deine Rückmeldung wurde erfolgreich gespeichert.')).toBeVisible()
+    await page.context().clearCookies()
+  }
+  await answer('Mit Häkchen', true)
+  await answer('Ohne Häkchen', false)
+  expect(await guests()).toEqual([expect.objectContaining({ name: 'Mit Häkchen', joined: true })])
+  const ticked = await prisma.rsvp.findFirstOrThrow({ where: { eventId: event.id, participant: { name: 'Mit Häkchen' } } })
+  expect(ticked).toMatchObject({ wichtelnOptIn: true, wichtelnOptOut: false })
+
+  // Wieder aufgerufen bleibt es angehakt
+  const participant = await prisma.participant.findUniqueOrThrow({ where: { id: ticked.participantId } })
+  await page.goto(`/${event.slug}?token=${participant.editToken}`)
+  await expect(page.getByRole('checkbox', { name: /Beim Wichteln mitmachen/ })).toBeChecked()
+
+  // Alter Ablauf (bestehende Verknüpfung): nie joined, auch für das gespeicherte Häkchen
+  await prisma.event.update({ where: { id: event.id }, data: { wichtelnDirectJoin: false } })
+  expect((await guests()).map(g => g.joined)).toEqual([undefined])
+})
+
+test('Einstellung „Häkchen gilt als Zusage“: für neue Verknüpfungen an, bestehende bleiben beim alten Ablauf', async ({ page }) => {
+  const owner = await createAccount('CREATOR')
+  await login(page, owner.email)
+  const links = (eventId: string) => page.goto(`/admin/events/${eventId}/einstellungen?abschnitt=verknuepfungen`)
+  const box = () => page.getByRole('checkbox', { name: 'Häkchen gilt als Zusage zum Wichteln' })
+  const save = async (fields: Record<string, string>) => submitForm(page, await readForm(page, 'form:has(input[name="wichtelnUrl"])'), fields)
+
+  // Noch nicht verknüpft: vorausgewählt, mit dem Link gespeichert gilt es
+  const fresh = await createEvent(owner)
+  await links(fresh.id)
+  await expect(box()).toBeChecked()
+  expect((await save({ wichtelnUrl: `${TEST_WICHTELN_BASE_URL}/rsvp/${wichtelnId()}` })).status()).toBe(303)
+  expect((await prisma.event.findUniqueOrThrow({ where: { id: fresh.id } })).wichtelnDirectJoin).toBe(true)
+
+  // Schon verknüpft (wie vor der Einstellung): bleibt aus, auch beim Speichern anderer Angaben
+  const event = await createEvent(owner)
+  await linkTool(event, 'wichteln', `${TEST_WICHTELN_BASE_URL}/rsvp/${wichtelnId()}`)
+  await links(event.id)
+  await expect(box()).not.toBeChecked()
+  expect((await save({})).status()).toBe(303)
+  expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).wichtelnDirectJoin).toBe(false)
 })

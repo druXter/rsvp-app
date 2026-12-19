@@ -319,10 +319,13 @@ export default function EventSettingsForm({ event, userId, open = 'grunddaten', 
         )}
         {wichtelnOrigin && (
           <div className="space-y-3">
-            <Field id="wichtelnUrl" label="Wichteln" hint={<>Link aus den Einstellungen des Wichtelns. ID dieses Termins für Wichteln: <code className="select-all">{event.id}</code>. Wichteln holt Name und E-Mail aller Zusagen und lädt sie zum Wichteln ein; mitmachen müssen sie dort selbst.</>}>
+            <Field id="wichtelnUrl" label="Wichteln" hint={<>Link aus den Einstellungen des Wichtelns. ID dieses Termins für Wichteln: <code className="select-all">{event.id}</code>. Wichteln holt Name und E-Mail aller Zusagen mit Häkchen „Beim Wichteln mitmachen“.</>}>
               <input id="wichtelnUrl" type="url" name="wichtelnUrl" defaultValue={wichtelnUrl} className={inputClass} placeholder={`${wichtelnOrigin}/rsvp/…`} />
             </Field>
             {!wichtelnUrl && <Suspense fallback={null}><LinkedCreateButton type="wichteln" eventId={event.id} userId={userId} /></Suspense>}
+            <input type="hidden" name="wichtelnSettingsShown" value="1" />
+            <Check name="wichtelnDirectJoin" defaultChecked={wichtelnUrl ? event.wichtelnDirectJoin : true} label="Häkchen gilt als Zusage zum Wichteln"
+              hint="Das Häkchen im Formular startet leer. Wer es setzt, ist beim Wichteln direkt dabei und bekommt dort eine Mail mit dem persönlichen Link - ohne zweite Bestätigung. Ohne diese Einstellung ist es vorausgewählt, und Wichteln lädt per Mail ein („Ich mache mit“)." />
           </div>
         )}
         {tickerOrigin && (

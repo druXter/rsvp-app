@@ -242,7 +242,7 @@ export default async function EventPage({
           household={household}
           {...await guestTicketing(event, existingRsvp, !!participant?.isVerified, event.requireVerification)}
           seatingLabel={existingRsvp?.seatingLabel ?? null}
-          wichteln={!!wichtelnLinkOf(event)}
+          wichteln={wichtelnLinkOf(event) ? (event.wichtelnDirectJoin ? 'direct' : 'invite') : false}
           maybe={maybeForForm(event, existingRsvp)}
           canOpenTimeline={!!timelineLinkOf(event) && !!existingRsvp && isTimelineConfirmed(existingRsvp, { isVerified: !!participant?.isVerified }, event.requireVerification)}
           eventId={event.id}

@@ -256,7 +256,7 @@ export default async function SeriesEventPage({
           household={household}
           {...await guestTicketing(event, existingRsvp, !!participant?.isVerified, series.requireVerification)}
           seatingLabel={existingRsvp?.seatingLabel ?? null}
-          wichteln={!!wichtelnLinkOf(event)}
+          wichteln={wichtelnLinkOf(event) ? (event.wichtelnDirectJoin ? 'direct' : 'invite') : false}
           maybe={maybeForForm({ ...event, series }, existingRsvp)}
           canOpenTimeline={!!timelineLinkOf(event) && !!existingRsvp && isTimelineConfirmed(existingRsvp, { isVerified: !!participant?.isVerified }, series.requireVerification)}
           isGuestListVisible={series.isGuestListVisible}

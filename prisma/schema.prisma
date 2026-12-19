@@ -142,27 +142,27 @@ model EventSeries {
 }
 
 model Event {
-  id                  String   @id @default(cuid())
-  slug                String   @unique
+  id                  String          @id @default(cuid())
+  slug                String          @unique
   title               String
   date                DateTime
   location            String?
   description         String?
-  formConfig          String?  @default("{\"askEmail\":false,\"askPhone\":false,\"askDiet\":true,\"askAlcohol\":true}")
-  reminderSent        Boolean  @default(false)
-  autoReminder        Boolean  @default(false)
-  reminderDays        Int      @default(7)
-  requireVerification Boolean  @default(false)
+  formConfig          String?         @default("{\"askEmail\":false,\"askPhone\":false,\"askDiet\":true,\"askAlcohol\":true}")
+  reminderSent        Boolean         @default(false)
+  autoReminder        Boolean         @default(false)
+  reminderDays        Int             @default(7)
+  requireVerification Boolean         @default(false)
   rsvps               Rsvp[]
-  createdAt           DateTime @default(now())
-  duration            Int      @default(4)
+  createdAt           DateTime        @default(now())
+  duration            Int             @default(4)
   maxCapacity         Int?
-  isGuestListVisible  Boolean  @default(false)
+  isGuestListVisible  Boolean         @default(false)
   eventPin            String?
-  enableCheckin       Boolean  @default(false)
+  enableCheckin       Boolean         @default(false)
   // Kommen und Gehen protokollieren (Idee L7, app/lib/checkin.ts): Auschecken heißt dann "geht" statt "war nie da",
   // jedes Kommen, Gehen und Wiederkommen landet mit Uhrzeit in PresenceEntry (Reiter "Anwesenheit"). Nur mit enableCheckin.
-  trackPresence       Boolean  @default(false)
+  trackPresence       Boolean         @default(false)
   presenceEntries     PresenceEntry[]
   // Nachrichten an Gäste (Idee L29, app/lib/guest-message.ts) - Verlauf im Reiter „Nachrichten“.
   guestMessages       GuestMessage[]
@@ -209,7 +209,7 @@ model Event {
 
   // Foto-Link (Idee Q3 der Suite): geteiltes Album mit Upload-Link, z. B. in Immich. Nur http(s), geprüft in
   // app/lib/photo-link.ts. Gäste mit Zusage sehen ihn ab dem Ende des Termins (photoLinkVisible).
-  photoUrl String?
+  photoUrl     String?
   // Fundsachen-Link (Idee L36): öffentliche Fundsachen-Liste (z.B. Inventur /fundsachen/<id>). Gäste mit Antwort sehen ihn
   // ab dem Ende des Termins (lostFoundVisible in app/lib/photo-link.ts). Nur http(s), geprüft wie der Foto-Link.
   lostFoundUrl String?
@@ -225,17 +225,22 @@ model Event {
   // Sitzung im Abstimmungstool (Idee L7, app/lib/assembly.ts): Link `<ABSTIMMUNGSTOOL_BASE_URL>/sitzung/<id>`. Gäste,
   // deren Zusage zählt, sehen "Zur Sitzung" und treten dort mit Pseudonym und Namen bei; das Abstimmungstool fragt
   // die Anwesenheit (Check-in, Kommen und Gehen) über /api/assembly/roster ab.
-  assemblyUrl        String?
+  assemblyUrl String?
 
   // Protokoll im Zeitplan-Rückblick (Idee L7, app/lib/timeline-protocol.ts): einzeln freigegeben, was der verknüpfte
   // Zeitplan beim Anzeigen des Rückblicks abrufen darf - Kommen und Gehen mit Namen bzw. die Beschlüsse der Sitzung.
   // Der Zeitplan speichert davon nichts.
-  timelinePresence   Boolean @default(false)
-  timelineDecisions  Boolean @default(false)
+  timelinePresence  Boolean @default(false)
+  timelineDecisions Boolean @default(false)
 
   // Live-Ticker (app/lib/ticker.ts): Kommen und Gehen geht als Zahlen an den verknüpften Ticker, mit Namen nur mit
   // dieser Freigabe (und wenn der Ticker sie dort ebenfalls freigibt). Nur mit trackPresence.
-  tickerNames        Boolean @default(false)
+  tickerNames Boolean @default(false)
+
+  // Wichteln (app/lib/wichteln.ts): Das Häkchen „Beim Wichteln mitmachen“ im Formular gilt als Zusage zum Wichteln -
+  // wer es setzt, ist dort direkt dabei (Rsvp.wichtelnOptIn), ohne zweite Bestätigung. Startet dann leer. Neue
+  // Verknüpfungen bekommen es, bestehende behalten den alten Ablauf (Einladung per Mail, dort „Ich mache mit“).
+  wichtelnDirectJoin Boolean @default(false)
 
   // Mitbringliste (Idee L5 der Suite), siehe BringSlot.
   bringSlots BringSlot[]
@@ -267,32 +272,32 @@ model Event {
 
   // Begleitungen und Angaben pro Person (Idee L2/L3 der Suite, docs/KONZEPT-EINLADUNGEN.md, app/lib/persons.ts):
   // bis zu so viele weitere Personen pro Antwort, 0 = keine. Ersetzt formConfig.askPlusOne (migrate-persons.js).
-  maxCompanions       Int                  @default(0)
+  maxCompanions        Int                  @default(0)
   // Menü mit Gängen, Wahl pro Person (Idee L3, app/lib/menu.ts). Ohne Gänge keine Menüwahl.
-  menuCourses         MenuCourse[]
+  menuCourses          MenuCourse[]
   // Einladungsmodus (Idee L2, app/lib/invitations.ts): Nur eingeladene Haushalte können antworten, über ihren
   // persönlichen Link. Nicht mit PIN, Konto-Pflicht, Verifizierung oder Ticketkategorien. Bei Reihen-Terminen
   // gespiegelt von EventSeries.inviteOnly, die Einladungen hängen dann an der Reihe (invitationEvents: Auswahl).
-  inviteOnly          Boolean              @default(false)
-  invitations         Invitation[]
-  invitationEvents    InvitationEvent[]
-  invitationReminders InvitationReminder[]
+  inviteOnly           Boolean              @default(false)
+  invitations          Invitation[]
+  invitationEvents     InvitationEvent[]
+  invitationReminders  InvitationReminder[]
   // Antwortfrist (app/lib/rsvp-deadline.ts): Ende des Tages (Ortszeit), danach ändern nur noch Verwaltung und
   // Nachrücken etwas. rsvpReminderDays: Erinnerung an Einladungen ohne Antwort so viele Tage vorher (Cron).
-  rsvpDeadline        DateTime?
-  rsvpReminderDays    Int?
+  rsvpDeadline         DateTime?
+  rsvpReminderDays     Int?
   // Antwort „Vielleicht“ (Idee L26, docs/KONZEPT-VIELLEICHT.md, app/lib/maybe.ts). Bei Reihen-Terminen gilt
   // EventSeries.allowMaybe (effectiveAllowMaybe).
-  allowMaybe          Boolean  @default(false)
+  allowMaybe           Boolean              @default(false)
   // Rückbestätigung (Idee L30, app/lib/reconfirm.ts): so viele Tage vor Beginn fragt der Erinnerungs-Cron jede feste
   // Zusage „Kommst du noch?“ (null = aus). Frist ist 24 h vor Beginn; reconfirmAutoDecline: wer bis dahin nicht
   // bestätigt hat, wird abgesagt und der Platz geht an die Warteliste - sonst nur als „unbestätigt“ markiert.
   reconfirmDays        Int?
-  reconfirmAutoDecline Boolean  @default(false)
+  reconfirmAutoDecline Boolean              @default(false)
 
   // Verknüpfungen mit anderen Tools der Suite (Seating, später Zeitplan) - höchstens eine je
   // Tool-Typ, siehe EventToolLink.
-  toolLinks EventToolLink[]
+  toolLinks        EventToolLink[]
   // Eingeladene Teilnehmendenkonten (GuestUserEvent, app/lib/guest-invites.ts)
   guestUserInvites GuestUserEvent[]
 
@@ -398,45 +403,48 @@ model Rsvp {
   participantId String
   participant   Participant @relation(fields: [participantId], references: [id])
 
-  isAttending    Boolean
-  drinksAlcohol  Boolean?
-  additionalInfo String?
-  declineReason  String?
-  customAnswers  String?
+  isAttending     Boolean
+  drinksAlcohol   Boolean?
+  additionalInfo  String?
+  declineReason   String?
+  customAnswers   String?
   // Veraltet seit den Begleitungen (RsvpPerson), nur noch für migrate-persons.js - entfällt mit einem späteren Update.
-  plusOne        Boolean      @default(false)
-  plusOneName    String?
-  bringingItem   String?
-  isOnWaitlist   Boolean      @default(false)
+  plusOne         Boolean         @default(false)
+  plusOneName     String?
+  bringingItem    String?
+  isOnWaitlist    Boolean         @default(false)
   // Antwort „Vielleicht“ (docs/KONZEPT-VIELLEICHT.md, app/lib/maybe.ts): gespeichert als Absage (isAttending false),
   // damit „Vielleicht“ für alle verknüpften Tools eine Absage ist. isMaybe = die ganze Antwort ist vielleicht; im
   // Einladungsmodus stehen einzelne Personen auf vielleicht (RsvpPerson.isMaybe). maybeRemindAt (volle Stunde, vom
   // Gast gewählt) ist gesetzt, solange etwas auf vielleicht steht; maybeRemindedAt = Erinnerung verschickt (vor dem
   // Versand atomar gesetzt).
-  isMaybe        Boolean      @default(false)
-  maybeRemindAt  DateTime?
+  isMaybe         Boolean         @default(false)
+  maybeRemindAt   DateTime?
   maybeRemindedAt DateTime?
-  hasAttended    Boolean      @default(false)
-  checkedInAt    DateTime?
+  hasAttended     Boolean         @default(false)
+  checkedInAt     DateTime?
   // Nur mit Event.trackPresence: gegangen um (alle eingecheckten Personen sind weg), null = da bzw. nie da gewesen.
   // hasAttended bleibt dabei true - wer früher geht, war trotzdem da.
-  leftAt         DateTime?
+  leftAt          DateTime?
   presenceEntries PresenceEntry[]
   // Platz aus Seating ("Tisch 7, Plätze 3, 4"), gesetzt über /api/seating/placements - nur
   // Anzeige (Gästeseite, Einlass, CSV), verschwindet mit der Rsvp.
-  seatingLabel   String?
+  seatingLabel    String?
   // Tisch und Platz pro Person aus Seating (JSON [{index, table, seat}], app/lib/seating.ts) - index wie in
   // guestOf: 0 = erste zusagende Person mit Platz, dann die weiteren. Für die Küchenliste pro Tisch.
-  seatingPersons String?
+  seatingPersons  String?
   // Helfer-Zusage aus Schichten (app/lib/shift-helpers.ts): id der Helfer*in dort und Zahl ihrer Schichten. Gesetzt =
   // Schichten verwaltet die Zusage (Gäste sagen nicht selbst ab, die Kategorie folgt den Stufen Event.shiftTiers).
-  shiftHelperId  String?
-  shiftCount     Int?
+  shiftHelperId   String?
+  shiftCount      Int?
   // Opt-out im Formular: nicht zum verknüpften Wichteln einladen (app/lib/wichteln.ts). Standard: mitmachen.
-  wichtelnOptOut Boolean      @default(false)
-  createdAt      DateTime     @default(now())
+  wichtelnOptOut  Boolean         @default(false)
+  // Häkchen selbst gesetzt, als es als Zusage galt (Event.wichtelnDirectJoin) - nur dann ist die Person beim Wichteln
+  // direkt dabei. Ein vorausgewähltes Häkchen im alten Ablauf zählt nicht.
+  wichtelnOptIn   Boolean         @default(false)
+  createdAt       DateTime        @default(now())
   // Beanspruchte Einträge der Mitbringliste (BringClaim), verschwinden mit der Rsvp.
-  bringClaims    BringClaim[]
+  bringClaims     BringClaim[]
 
   // Tickets und Bezahlung (docs/KONZEPT-TICKETS.md). amountCents wird beim Wählen der Kategorie aus deren
   // Preis übernommen und danach festgeschrieben; null/0 = nichts zu zahlen. paymentDueAt setzt

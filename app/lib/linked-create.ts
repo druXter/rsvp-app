@@ -78,5 +78,7 @@ export async function createLinkedEvent(
   const link = parseToolUrl(tool.definition, result.linkUrl, tool.origin)
   if (!link || link.remoteEventId !== result.eventId) return null
   await saveToolLinks(event.id, [{ type, link }])
+  // Neues Wichteln: das Häkchen im Formular gilt als Zusage (Event.wichtelnDirectJoin, app/lib/wichteln.ts)
+  if (type === 'wichteln') await prisma.event.update({ where: { id: event.id }, data: { wichtelnDirectJoin: true } })
   return result
 }

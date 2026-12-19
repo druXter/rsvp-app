@@ -30,6 +30,7 @@ import { readAssemblySettings } from '../lib/assembly'
 import { announcePollLink } from '../lib/poll-notify'
 import { readProtocolSettings } from '../lib/timeline-protocol'
 import { readTickerSettings } from '../lib/ticker'
+import { readWichtelnSettings } from '../lib/wichteln'
 import { applyBringTemplate, formatBringSlots, readBringSlots, readBringTemplate, saveBringSlots } from '../lib/bring-list'
 import { notifyLinkedToolsBeforeDelete, notifyLinkedToolsOfParticipants, notifyLinkedToolsOfRsvps } from '../lib/linked-tools-notify'
 import { deleteOrphanedParticipants } from '../lib/participants'
@@ -894,7 +895,7 @@ async function saveEvent(formData: FormData): Promise<string | undefined> {
       ...feedback,
       ...assembly,
       ...readProtocolSettings(formData),
-      ...readTickerSettings(formData),
+      ...readTickerSettings(formData), ...readWichtelnSettings(formData),
       ...deadline,
       ...readWishlistSettings(formData),
       ...(ticketing.payment ?? {}),
@@ -1606,7 +1607,7 @@ async function saveSeriesTermin(formData: FormData): Promise<string | undefined>
     where: { id },
     data: {
       title, slug, date, location, description, duration, formConfig, autoReminder, reminderDays, maxCapacity, enableCheckin, trackPresence,
-      pollUrl, pollLabel, datePending, photoUrl, ...(lostFoundUrl !== undefined ? { lostFoundUrl } : {}), maxCompanions, ...reconfirm, ...feedback, ...assembly, ...readProtocolSettings(formData), ...readTickerSettings(formData), ...deadline, ...readWishlistSettings(formData),
+      pollUrl, pollLabel, datePending, photoUrl, ...(lostFoundUrl !== undefined ? { lostFoundUrl } : {}), maxCompanions, ...reconfirm, ...feedback, ...assembly, ...readProtocolSettings(formData), ...readTickerSettings(formData), ...readWichtelnSettings(formData), ...deadline, ...readWishlistSettings(formData),
       ...(ticketing.payment ?? {}),
       ...(ticketing.seatingRequiresPayment !== undefined ? { seatingRequiresPayment: ticketing.seatingRequiresPayment } : {}),
       ...(changes.length > 0 ? { icsSequence: { increment: 1 } } : {})
