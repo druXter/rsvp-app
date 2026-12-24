@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderMail } from 'suite-kit/web'
 import {
   accountInviteMail, confirmationMail, emailChangeMail, eventUpdatedMail, feedbackMail, guestMessageMail, guestVerificationMail, invitationMail, maybeDeclinedMail,
-  maybeReminderMail, maybeVerificationMail, passwordResetMail, reconfirmLapsedMail, reconfirmRequestMail,
+  maybeReminderMail, maybeVerificationMail, passwordResetMail, personalLinksMail, reconfirmLapsedMail, reconfirmRequestMail,
   paymentBox, paymentCancelledMail, paymentReceivedMail, paymentReminderMail, reminderMail, verificationMail, waitlistMail,
   waitlistPromotedMail, type ConfirmationInput
 } from '../../app/lib/mail-templates'
@@ -44,7 +44,8 @@ const all = [
   maybeDeclinedMail({ name: EVIL, eventTitle: EVIL, reason: 'disabled', who: EVIL, canAnswer: true, personalLink: LINK }),
   guestMessageMail({ name: EVIL, event: { title: EVIL, when: 'Samstag', location: EVIL }, subject: EVIL, paragraphs: [EVIL, 'Zweiter\nAbsatz'], personalLink: LINK }),
   reconfirmRequestMail({ name: EVIL, event: { title: EVIL, when: 'Samstag', location: EVIL }, deadline: 'Fr., 06.11.2026, 19:00 Uhr', autoDecline: true, waitlist: true, personalLink: LINK }),
-  reconfirmLapsedMail({ name: EVIL, eventTitle: EVIL, canAnswer: true, personalLink: LINK })
+  reconfirmLapsedMail({ name: EVIL, eventTitle: EVIL, canAnswer: true, personalLink: LINK }),
+  personalLinksMail({ items: [{ title: EVIL, when: 'Samstag', link: LINK }], accountLink: null })
 ]
 
 describe('Mail-Vorlagen', () => {
@@ -110,6 +111,16 @@ describe('Mail-Vorlagen', () => {
     const disabled = renderMail(maybeDeclinedMail({ name: 'Anna', eventTitle: 'Fest', reason: 'disabled', who: null, canAnswer: true, personalLink: LINK }).mail).text
     expect(disabled).toContain('keine „vielleicht“-Antworten mehr')
     expect(disabled).toContain('selbst zusagen')
+  })
+
+  it('Meine Links (Q17): jeder Link mit Titel und Datum, Konto nur wenn vorhanden', () => {
+    const items = [{ title: 'Fest', when: 'Samstag', link: LINK }, { title: 'Reihe', when: 'Nächster Termin: Sonntag', link: `${LINK}2` }]
+    const without = renderMail(personalLinksMail({ items, accountLink: null }).mail).text
+    for (const part of ['Fest', 'Samstag', LINK, 'Reihe', `${LINK}2`]) expect(without).toContain(part)
+    expect(without).not.toContain('Konto')
+    const onlyAccount = renderMail(personalLinksMail({ items: [], accountLink: 'https://rsvp.example.test/mein-konto' }).mail).text
+    expect(onlyAccount).toContain('https://rsvp.example.test/mein-konto')
+    expect(onlyAccount).not.toContain('persönlichen Links zu')
   })
 
   it('Absage: kein Termin-Block, keine Anhänge erwähnt', () => {

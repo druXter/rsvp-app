@@ -78,6 +78,10 @@ export default async function GuestLoginPage({ searchParams }: { searchParams: P
           Noch kein Konto? <Link href={`/mein-konto/registrieren${next ? `?next=${encodeURIComponent(next)}` : ''}`} className={linkClass}>Konto anlegen</Link>
         </p>
 
+        <p className="text-sm text-center text-gray-500 dark:text-gray-400">
+          Ohne Konto geantwortet? <Link href="/#meine-links" className={linkClass}>Links zuschicken lassen</Link>
+        </p>
+
         <p className="text-xs text-center text-gray-500 dark:text-gray-400 border-t dark:border-gray-700 pt-4">
           Admin-Zugang für Events/Reihen? <Link href="/admin/login" className={linkClass}>Hier einloggen</Link>
         </p>

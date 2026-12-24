@@ -24,6 +24,9 @@ async function check(page: Page, paths: string[]) {
   expect(found).toEqual([])
 }
 
+// Je Seite zwei axe-Läufe (hell und dunkel) - auf einem ausgelasteten Rechner reichen 30 Sekunden nicht.
+test.describe.configure({ timeout: 90_000 })
+
 test('Seiten für Gäste', async ({ page }) => {
   const owner = await createAccount()
   const event = await createEvent(owner, { description: 'Grillen im Garten.', location: 'Garten', maxCapacity: 20 })

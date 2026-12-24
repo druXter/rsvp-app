@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { getCurrentUser } from './lib/auth'
 import { getCurrentGuestUser } from './lib/guest-auth'
+import MyLinksForm from './ui/my-links-form'
 
 /**
  * Die allgemeine Startseite (Landingpage) der Anwendung.
@@ -18,7 +19,7 @@ export default async function Home() {
     <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
 
       {/* Hauptbereich (Hero Section) */}
-      <main className="grow flex items-center justify-center px-4">
+      <main className="grow flex items-center justify-center px-4 py-12">
         <div className="max-w-2xl text-center space-y-6">
           <h1 className="text-4xl md:text-6xl font-extrabold text-gray-900 dark:text-gray-100 tracking-tight">
             Event-Management <br/> einfach gemacht.
@@ -40,6 +41,11 @@ export default async function Home() {
               {guestUser ? `Zu Mein Konto (${guestUser.email})` : 'Mein Konto (Gäste-Login)'}
             </Link>
           </div>
+          {/* Für Gäste ohne Konto, die ihre Mail nicht mehr finden (Idee Q17 der Suite) */}
+          <section id="meine-links" className="max-w-md mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-3">
+            <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Link zu deiner Antwort verloren?</h2>
+            <MyLinksForm />
+          </section>
         </div>
       </main>
       {/* Impressum/Datenschutz stehen jetzt im globalen Footer (app/layout.tsx) */}

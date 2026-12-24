@@ -2,9 +2,9 @@
 import { renderMail } from 'suite-kit/web'
 import {
   accountInviteMail, confirmationMail, accountEmailVerifyMail, emailChangeMail, eventUpdatedMail, feedbackMail, guestMessageMail, guestVerificationMail, guestAccountExistsMail, invitationMail, maybeDeclinedMail,
-  maybeReminderMail, maybeVerificationMail, passwordResetMail,
+  maybeReminderMail, maybeVerificationMail, passwordResetMail, personalLinksMail,
   paymentCancelledMail, paymentReceivedMail, paymentReminderMail, reconfirmLapsedMail, reconfirmRequestMail, reminderMail, verificationMail, waitlistMail, waitlistPromotedMail,
-  type MailContent, type SeriesHint
+  type MailContent, type PersonalLinkItem, type SeriesHint
 } from './mail-templates'
 import { formatEventDate } from './event-date'
 import nodemailer from 'nodemailer'
@@ -432,4 +432,9 @@ export async function sendInvitationEmail(
     link,
     reminder: !!options.reminder
   }))
+}
+
+/** „Meine Links zuschicken“ (app/lib/my-links.ts). */
+export async function sendPersonalLinksEmail(to: string, links: { items: readonly PersonalLinkItem[]; accountLink: string | null }) {
+  await deliver(to, personalLinksMail(links))
 }

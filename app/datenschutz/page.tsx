@@ -276,6 +276,13 @@ export default function DatenschutzPage() {
             Antwortfrist noch nicht geantwortet habt - einmal eine Erinnerung (bei einer Reihe pro Termin mit Frist).
           </p>
           <p className="mt-2">
+            <strong>Links erneut zuschicken:</strong> Gibst du auf der Startseite deine E-Mail-Adresse ein, suchen wir
+            dazu die persönlichen Links zu aktuellen Terminen und ein eventuell vorhandenes Konto und schicken sie an
+            diese Adresse. Die Seite zeigt immer dieselbe Antwort, damit niemand herausfindet, wer angemeldet ist. Die
+            Eingabe speichern wir nicht; gegen Missbrauch zählen wir die Anfragen je IP-Adresse und je E-Mail-Adresse
+            (nur als Hash, siehe Punkt 3). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+          </p>
+          <p className="mt-2">
             <strong>Antwort „Vielleicht“:</strong> Erlaubt eine Veranstaltung „vielleicht“ als Antwort und wählst du es
             (bzw. für eine Person deines Haushalts), brauchen wir eine E-Mail-Adresse, die du über einen Link bestätigst,
             und den von dir gewählten Erinnerungszeitpunkt. Zu diesem Zeitpunkt schicken wir dir einmal eine Erinnerung,

@@ -145,6 +145,17 @@ export function emailChangeRules(ip: string, participantId: string): ThrottleRul
   ]
 }
 
+/**
+ * Regeln für „Meine Links zuschicken“ auf der Startseite (jede Anfrage zählt, sie kann eine Mail auslösen). Pro IP
+ * großzügiger als pro Adresse: Nach einer Rundmail fragt vielleicht eine ganze Gruppe aus demselben WLAN.
+ */
+export function myLinksRules(ip: string, email: string): ThrottleRule[] {
+  return [
+    { scope: 'my-links:ip', identifier: ip, limit: 20, windowMs: 60 * MINUTE },
+    { scope: 'my-links:email', identifier: email, limit: 3, windowMs: 60 * MINUTE }
+  ]
+}
+
 /** Regel für die Passwort-Abfrage bei "Passwort/E-Mail ändern" (Schutz gegen eine gekaperte Sitzung). */
 export function passwordChangeRule(userId: string): ThrottleRule {
   return { scope: 'pwchange:user', identifier: userId, limit: 10, windowMs: LOGIN_WINDOW_MS }

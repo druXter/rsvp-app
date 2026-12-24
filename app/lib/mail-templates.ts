@@ -367,6 +367,33 @@ export function invitationMail(input: { label: string; title: string; dates: str
   )
 }
 
+export type PersonalLinkItem = { title: string; when: string; link: string }
+
+/**
+ * „Meine Links zuschicken“ (app/lib/my-links.ts): alle persönlichen Links zu einer Adresse. Ohne Namen - zur selben
+ * Adresse können mehrere Personen oder Haushalte gehören.
+ */
+export function personalLinksMail(input: { items: readonly PersonalLinkItem[]; accountLink: string | null }): MailContent {
+  return mail(
+    'Deine Links',
+    'Deine Links',
+    [
+      { kind: 'p', text: 'Hallo,' },
+      input.items.length > 0 && { kind: 'p', text: 'hier sind die persönlichen Links zu deinen aktuellen Terminen:' },
+      ...input.items.map((item): MailBlock => ({
+        kind: 'box',
+        title: item.title,
+        blocks: [{ kind: 'p', text: item.when }, { kind: 'button', label: 'Zu deiner Antwort', href: item.link, fallback: false }]
+      })),
+      input.accountLink && { kind: 'p', text: input.items.length > 0
+        ? 'Du hast außerdem ein Konto. Dort findest du alle deine Termine auch ohne diese Links:'
+        : 'zu dieser Adresse gibt es ein Konto. Dort findest du alle deine Termine:' },
+      input.accountLink && { kind: 'button', label: 'Mein Konto', href: input.accountLink, secondary: input.items.length > 0 }
+    ],
+    { footer: 'Du bekommst diese Mail, weil jemand auf unserer Startseite die Links zu dieser Adresse angefordert hat. Warst du das nicht, kannst du sie ignorieren. Die Links sind persönlich - bitte gib sie nicht weiter.' }
+  )
+}
+
 /**
  * „Vielleicht“ (docs/KONZEPT-VIELLEICHT.md): Bestätigung der Adresse, ohne die keine Erinnerung kommt. Eigene Mail,
  * weil die Antwort keine Anmeldung ist - der Link führt auf dieselbe Seite /verify.
