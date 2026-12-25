@@ -168,6 +168,23 @@ export default function DatenschutzPage() {
             &quot;⚙️ Konto-Einstellungen&quot; jederzeit entziehen. Eine dort bereits laufende Anmeldung endet dann
             spätestens nach 24 Stunden. Was das andere Tool speichert, steht in dessen Datenschutzerklärung.
           </p>
+          <p className="mt-2">
+            <strong>Mit einem Konto aus einem anderen Tool bei &quot;Mein Konto&quot; anmelden (optional):</strong> Ist dies
+            vom Betreiber eingerichtet, kannst du dich hier statt mit einem eigenen Passwort über ein verbundenes Tool
+            anmelden. Das geschieht nur, wenn du auf den entsprechenden Knopf klickst. Wir erhalten dann von dort eine
+            etwa eine Minute gültige, digital signierte Bestätigung mit <strong>deinem Namen, deiner bestätigten
+            E-Mail-Adresse und einer Kennung, die nur für diese Anwendung gilt</strong> - nie dein Passwort. Beim ersten
+            Mal legen wir damit ein Teilnehmendenkonto ohne Passwort an; die Adresse brauchen wir für Bestätigungen und
+            Erinnerungen zu deinen Terminen. Wir speichern dazu das Tool, die Kennung, die zuletzt übermittelte Adresse
+            und den Zeitpunkt der Verknüpfung. Änderst du deine Adresse dort, übernehmen wir sie bei der nächsten
+            Anmeldung, solange du hier keine andere eingetragen hast. Fragt uns das andere Tool mit einer signierten
+            Anfrage und derselben Kennung nach einer Übersicht, bekommt es eine <strong>Liste deiner kommenden
+            Termine</strong> (Titel, Reihe, Datum, ob du zu- oder abgesagt hast oder eine Antwort fehlt, und Links dorthin),
+            um sie dir anzuzeigen - keine Essenswünsche, Begleitpersonen oder Angaben anderer. Rechtsgrundlage ist die
+            Bereitstellung deines Kontos (Art. 6 Abs. 1 lit. b DSGVO). Die Verknüpfung kannst du unter
+            &quot;⚙️ Konto-Einstellungen&quot; entfernen, sobald dein Konto hier ein eigenes Passwort hat; danach gibt es
+            auch keine Übersicht mehr.
+          </p>
         </div>
 
         <div>
@@ -734,7 +751,9 @@ export default function DatenschutzPage() {
           <p className="mt-2">
             <strong>Verbundene Tools:</strong> Die in Punkt 3 beschriebene Anmeldung mit Konten anderer Tools
             überträgt bei Verwaltungskonten Konto-Kennung, E-Mail-Adresse und Rolle, bei Teilnehmendenkonten - nur nach
-            deiner Zustimmung - deinen Namen und eine nur für das jeweilige Tool gültige Kennung. Beides nur an Tools,
+            deiner Zustimmung - deinen Namen und eine nur für das jeweilige Tool gültige Kennung. Meldest du dich bei
+            &quot;Mein Konto&quot; über ein anderes Tool an, erhält dieses auf Anfrage die Übersicht deiner kommenden
+            Termine. All das nur an Tools,
             die der Betreiber selbst betreibt und freigegeben hat.
           </p>
           <p className="mt-2">
@@ -781,8 +800,8 @@ export default function DatenschutzPage() {
             Ein Teilnehmendenkonto, dessen E-Mail-Adresse nicht innerhalb von <strong>7 Tagen</strong> nach der
             Registrierung bestätigt wurde, wird danach automatisch gelöscht; so lange gilt auch der Bestätigungslink.
             Ein Teilnehmendenkonto unter &quot;Mein Konto&quot; wird automatisch vollständig gelöscht, wenn du dich{' '}
-            <strong>2 Jahre</strong> lang nicht mehr eingeloggt hast - inklusive aller Reihen-Zuordnungen, Antworten und
-            Freigaben für andere Tools. Ist es mit einem Verwaltungskonto verknüpft, zählt jede Anmeldung in der
+            <strong>2 Jahre</strong> lang nicht mehr eingeloggt hast - inklusive aller Reihen-Zuordnungen, Antworten,
+            Freigaben für andere Tools und Verknüpfungen mit einem Konto dort. Ist es mit einem Verwaltungskonto verknüpft, zählt jede Anmeldung in der
             Verwaltung auch als Login hier. Verwaltungskonten (Veranstalter:innen) sind von dieser automatischen Löschung
             ausgenommen. Entziehst du eine Freigabe für ein anderes Tool, bleibt nur der Vermerk samt Kennung bis zur
             Löschung deines Kontos stehen - damit du bei einer erneuten Freigabe dort dieselbe Person bist (z.B. nicht
@@ -826,7 +845,8 @@ export default function DatenschutzPage() {
             dein Passwort und deine E-Mail-Adresse jederzeit selbst ändern - eine E-Mail-Änderung wird erst nach
             Bestätigung über einen an die neue Adresse geschickten Link wirksam. Ebenfalls dort steuerst du, ob du
             Bestätigungs-Mails erhalten möchtest (Punkt 5) und welche anderen Tools dich mit deinem Teilnehmendenkonto
-            anmelden dürfen (&quot;Anmeldung in anderen Tools&quot;, Punkt 3 - dort entziehst du eine Freigabe);
+            anmelden dürfen (&quot;Anmeldung in anderen Tools&quot;, Punkt 3 - dort entziehst du eine Freigabe) und über
+            welches andere Tool du dich hier anmeldest (&quot;Anmeldung über ein anderes Tool&quot;);
             Push-Benachrichtigungen deaktivierst du direkt auf der jeweiligen Termin-Seite, unter &quot;Mein Konto&quot;
             („Push für alle Termine“) bzw. im Dashboard (Punkt 6).
           </p>

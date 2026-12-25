@@ -19,6 +19,29 @@ describe('shouldAutoRedirect (Login-Seite direkt zum bevorzugten Anbieter)', () 
   })
 })
 
+describe('staffIdps und participantIdps (SUITE_IDPS)', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('trennt Anbieter für die Verwaltung und für "Mein Konto"', async () => {
+    vi.resetModules()
+    vi.stubEnv('BASE_URL', 'https://rsvp.example.de')
+    vi.stubEnv('SUITE_IDPS', JSON.stringify([
+      { issuer: 'https://vote.example.de' },
+      { issuer: 'https://konto.example.de', participants: true, staff: false },
+      { issuer: 'https://beides.example.de', participants: true }
+    ]))
+    const fresh = await import('../../app/lib/suite')
+    expect(fresh.staffIdps().map(idp => idp.issuer)).toEqual(['https://vote.example.de', 'https://beides.example.de'])
+    expect(fresh.participantIdps().map(idp => idp.issuer)).toEqual(['https://konto.example.de', 'https://beides.example.de'])
+
+    // Ein Anbieter nur für Teilnehmende ist nie der bevorzugte der Verwaltung
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubEnv('SUITE_LOGIN_REDIRECT', 'https://konto.example.de')
+    expect(fresh.loginRedirectIdp()).toBeNull()
+    warn.mockRestore()
+  })
+})
+
 describe('loginRedirectIdp (SUITE_LOGIN_REDIRECT)', () => {
   afterEach(() => vi.unstubAllEnvs())
 

@@ -1,0 +1,65 @@
+// app/lib/account-overview.ts
+import { MAX_OVERVIEW_ITEMS, MAX_OVERVIEW_LINKS, OVERVIEW_LIMITS, type OverviewItem } from 'suite-kit'
+import { answerState, loadAccountEvents, type AnswerState } from './account-events'
+import { accountToolLinks } from './account-tools'
+import { DATE_PENDING_TEXT, isArchived } from './event-date'
+import { deadlinePassed, formatDeadline } from './rsvp-deadline'
+
+/**
+ * Die Termine eines Teilnehmendenkontos für die Übersicht im Tool "Konto" (/api/suite/overview): Titel, Reihe, Beginn,
+ * eigene Antwort und die Knöpfe der verknüpften Tools - keine anderen Personen, keine Angaben aus dem Formular. Jeder
+ * Link führt über die Anmeldung mit diesem Konto (`mode=participant`): Die Person ist dort angemeldet, hier vielleicht
+ * nicht (mehr).
+ */
+
+const BADGE: Record<AnswerState, { badge?: string; tone?: OverviewItem['tone'] }> = {
+  // "Offen" zeigt Konto selbst, sobald `todo` gesetzt ist
+  open: {},
+  maybe: { badge: 'Vielleicht', tone: 'neutral' },
+  declined: { badge: 'Abgesagt', tone: 'negative' },
+  waitlist: { badge: 'Warteliste', tone: 'neutral' },
+  attending: { badge: 'Zugesagt', tone: 'positive' }
+}
+
+export async function accountOverview(guestUserId: string, input: { origin: string; issuer: string; now?: Date }): Promise<OverviewItem[]> {
+  const now = input.now ?? new Date()
+  const { memberships, participantBySeriesId, rsvpByEvent, participantByEvent, otherEvents } = await loadAccountEvents(guestUserId)
+  const open = (path: string) => `${input.origin}/api/suite/login?${new URLSearchParams({ mode: 'participant', idp: input.issuer, next: path })}`
+
+  const entries = [
+    ...memberships.flatMap(({ series }) => {
+      const participant = participantBySeriesId.get(series.id)
+      return series.events.filter(event => !isArchived(event, now)).map(event => ({
+        event: { ...event, series }, participant, rsvp: participant?.rsvps.find(r => r.eventId === event.id)
+      }))
+    }),
+    ...otherEvents.map(event => ({ event, participant: participantByEvent.get(event.id), rsvp: rsvpByEvent.get(event.id) }))
+  ]
+    // Nächste zuerst, Termine ohne festes Datum am Ende (ihr `date` ist nur ein Platzhalter)
+    .sort((a, b) => Number(a.event.datePending) - Number(b.event.datePending) || a.event.date.getTime() - b.event.date.getTime())
+
+  const items: OverviewItem[] = []
+  for (const { event, participant, rsvp } of entries) {
+    const url = open(event.series ? `/reihe/${event.series.slug}/${event.slug}` : `/${event.slug}`)
+    // Konto verwirft Einträge mit zu langem Link - dann soll er auch keinen der höchstens 20 Plätze belegen.
+    if (url.length > OVERVIEW_LIMITS.url) continue
+    const state = answerState(rsvp)
+    const todo = state === 'open' && !deadlinePassed(event, now) && (event.datePending || event.date > now)
+    const deadline = todo ? formatDeadline(event.rsvpDeadline) : null
+    const detail = [event.series?.title, event.datePending && DATE_PENDING_TEXT, deadline && `Antwort bis ${deadline}`].filter(Boolean).join(' · ')
+    // Nur Sprünge über rsvp-app selbst: Live-Ticker und Fotos liegen auf fremden Adressen, die Konto verwirft.
+    const links = participant
+      ? accountToolLinks(event, rsvp, participant, now).filter(link => link.href.startsWith('/')).slice(0, MAX_OVERVIEW_LINKS).map(link => ({ label: link.label, url: open(link.href) }))
+      : []
+    items.push({
+      title: event.title,
+      url,
+      ...(detail ? { detail } : {}),
+      ...(event.datePending ? {} : { at: event.date.toISOString() }),
+      ...(todo ? { todo } : BADGE[state]),
+      ...(links.length > 0 ? { links } : {})
+    })
+    if (items.length === MAX_OVERVIEW_ITEMS) break
+  }
+  return items
+}

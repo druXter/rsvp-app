@@ -5,9 +5,11 @@ import Link from 'next/link'
 import { prisma } from '../../lib/prisma'
 import { getCurrentGuestUser } from '../../lib/guest-auth'
 import { cookies } from 'next/headers'
-import { changeGuestPassword, requestGuestEmailChange, cancelGuestEmailChange, updateConfirmationEmailPreference, createApiToken, revokeApiToken, revokeToolConsent, unlinkAdminAccount } from '../actions'
+import { unlinkGuestIdentity, changeGuestPassword, requestGuestEmailChange, cancelGuestEmailChange, updateConfirmationEmailPreference, createApiToken, revokeApiToken, revokeToolConsent, unlinkAdminAccount } from '../actions'
 import { NEW_API_TOKEN_COOKIE } from '../../lib/api-auth'
 import AuthError from '../../ui/auth-error'
+import { ParticipantLinkButtons } from '../../ui/participant-idps'
+import { getIdps, idpLabel, participantIdps } from '../../lib/suite'
 import DeleteAccountButton from '../delete-account-button'
 import { guestUserHasPush } from '../../lib/push-subscriptions'
 
@@ -21,7 +23,7 @@ import { guestUserHasPush } from '../../lib/push-subscriptions'
 export default async function GuestAccountPage({
   searchParams
 }: {
-  searchParams: Promise<{ error?: string; passwordChanged?: string; emailChangeRequested?: string; confirmationPrefSaved?: string; tokenCreated?: string; tokenRevoked?: string; consentRevoked?: string; adminUnlinked?: string }>
+  searchParams: Promise<{ error?: string; passwordChanged?: string; emailChangeRequested?: string; confirmationPrefSaved?: string; tokenCreated?: string; tokenRevoked?: string; consentRevoked?: string; adminUnlinked?: string; linked?: string; unlinked?: string }>
 }) {
   const guestUser = await getCurrentGuestUser()
   if (!guestUser) redirect('/mein-konto/login')
@@ -47,6 +49,15 @@ export default async function GuestAccountPage({
   const adminUnlinked = params.adminUnlinked === '1'
   // Verwaltungskonto, dessen Login dieses Konto mit anmeldet (siehe linkGuestAccount in app/admin/actions.ts).
   const linkedUser = await prisma.user.findUnique({ where: { linkedGuestUserId: guestUser.id }, select: { email: true } })
+  // Anmeldung hier über ein anderes Tool (GuestIdentity) - Name des Anbieters aus SUITE_IDPS, sonst seine Adresse.
+  const identities = await prisma.guestIdentity.findMany({ where: { guestUserId: guestUser.id }, orderBy: { createdAt: 'asc' } })
+  const linkedIssuers = identities.map(i => i.issuer)
+  const issuerLabel = (issuer: string) => {
+    const idp = getIdps().find(i => i.issuer === issuer)
+    return idp ? idpLabel(idp) : new URL(issuer).host
+  }
+  const canLink = participantIdps().some(idp => !linkedIssuers.includes(idp.issuer))
+  const hasPassword = !!guestUser.passwordHash
   const apiTokens = await prisma.guestApiToken.findMany({
     where: { guestUserId: guestUser.id },
     orderBy: { createdAt: 'desc' }
@@ -68,6 +79,7 @@ export default async function GuestAccountPage({
           <Link href="/mein-konto" className="text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition text-sm">← Mein Konto</Link>
         </div>
 
+        <AuthError code={params.error} />
         {passwordChanged && (
           <div className="p-3 bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 text-sm rounded">Passwort erfolgreich geändert. Andere angemeldete Geräte wurden abgemeldet.</div>
         )}
@@ -92,43 +104,94 @@ export default async function GuestAccountPage({
             <p className="text-sm text-yellow-800 dark:text-yellow-300">
               Ausstehende Änderung zu <strong>{guestUser.pendingEmail}</strong> - prüfe dein Postfach für den Bestätigungslink.
             </p>
-            <AuthError code={params.error} />
             <form action={cancelGuestEmailChange}>
               <button type="submit" className="text-xs text-yellow-700 dark:text-yellow-300 hover:text-yellow-900 dark:hover:text-yellow-100 underline">Änderung abbrechen</button>
             </form>
           </div>
         )}
 
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-4">
-          <h2 className="font-bold text-gray-900 dark:text-gray-100">Passwort ändern</h2>
-          <form action={changeGuestPassword} className="space-y-3">
-            <div>
-              <label htmlFor="currentPassword" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Aktuelles Passwort</label>
-              <input id="currentPassword" type="password" name="currentPassword" required className={inputClass} />
-            </div>
-            <div>
-              <label htmlFor="newPassword" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Neues Passwort</label>
-              <input id="newPassword" type="password" name="newPassword" required minLength={10} className={inputClass} placeholder="Mindestens 10 Zeichen" />
-            </div>
-            <SubmitButton>Passwort ändern</SubmitButton>
-          </form>
-        </div>
+        {(identities.length > 0 || canLink || params.unlinked === '1') && (
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-3" data-testid="guest-identities">
+            <h2 className="font-bold text-gray-900 dark:text-gray-100">Anmeldung über ein anderes Tool</h2>
+            {params.linked === '1' && (
+              <p className="text-sm text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950 p-2 rounded">Verknüpft. Du kannst dich ab jetzt auch darüber anmelden.</p>
+            )}
+            {params.unlinked === '1' && (
+              <p className="text-sm text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950 p-2 rounded">Verknüpfung entfernt.</p>
+            )}
+            {identities.map(identity => (
+              <div key={identity.id} className="flex items-center justify-between gap-3 border border-gray-100 dark:border-gray-700 rounded p-2">
+                <div className="min-w-0">
+                  <p className="text-sm text-gray-800 dark:text-gray-100 truncate">{issuerLabel(identity.issuer)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Verknüpft seit {identity.createdAt.toLocaleDateString('de-DE')}</p>
+                </div>
+                {hasPassword && (
+                  <form action={unlinkGuestIdentity}>
+                    <input type="hidden" name="identityId" value={identity.id} />
+                    <button type="submit" className="text-xs bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 px-2 py-1 rounded hover:bg-red-200 dark:hover:bg-red-900 transition whitespace-nowrap">
+                      Verknüpfung entfernen
+                    </button>
+                  </form>
+                )}
+              </div>
+            ))}
+            {canLink && (
+              <>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  Verknüpfe dein Konto, um dich hier ohne Passwort anzumelden und deine Termine auch dort zu sehen.
+                </p>
+                <ParticipantLinkButtons linked={linkedIssuers} />
+              </>
+            )}
+          </div>
+        )}
 
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-4">
-          <h2 className="font-bold text-gray-900 dark:text-gray-100">E-Mail-Adresse ändern</h2>
-          <form action={requestGuestEmailChange} className="space-y-3">
-            <div>
-              <label htmlFor="currentPasswordForEmail" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Aktuelles Passwort</label>
-              <input id="currentPasswordForEmail" type="password" name="currentPassword" required className={inputClass} />
-            </div>
-            <div>
-              <label htmlFor="newEmail" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Neue E-Mail-Adresse</label>
-              <input id="newEmail" type="email" name="newEmail" required className={inputClass} />
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Wird erst nach Bestätigung über einen an diese Adresse geschickten Link wirksam.</p>
-            </div>
-            <SubmitButton>Bestätigungslink anfordern</SubmitButton>
-          </form>
-        </div>
+        {hasPassword ? (
+          <>
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-4">
+            <h2 className="font-bold text-gray-900 dark:text-gray-100">Passwort ändern</h2>
+            <form action={changeGuestPassword} className="space-y-3">
+              <div>
+                <label htmlFor="currentPassword" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Aktuelles Passwort</label>
+                <input id="currentPassword" type="password" name="currentPassword" required className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="newPassword" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Neues Passwort</label>
+                <input id="newPassword" type="password" name="newPassword" required minLength={10} className={inputClass} placeholder="Mindestens 10 Zeichen" />
+              </div>
+              <SubmitButton>Passwort ändern</SubmitButton>
+            </form>
+          </div>
+
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-4">
+            <h2 className="font-bold text-gray-900 dark:text-gray-100">E-Mail-Adresse ändern</h2>
+            <form action={requestGuestEmailChange} className="space-y-3">
+              <div>
+                <label htmlFor="currentPasswordForEmail" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Aktuelles Passwort</label>
+                <input id="currentPasswordForEmail" type="password" name="currentPassword" required className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="newEmail" className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">Neue E-Mail-Adresse</label>
+                <input id="newEmail" type="email" name="newEmail" required className={inputClass} />
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Wird erst nach Bestätigung über einen an diese Adresse geschickten Link wirksam.</p>
+              </div>
+              <SubmitButton>Bestätigungslink anfordern</SubmitButton>
+            </form>
+          </div>
+          </>
+        ) : (
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-2">
+            <h2 className="font-bold text-gray-900 dark:text-gray-100">Passwort und E-Mail-Adresse</h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Du meldest dich über {identities.map(i => issuerLabel(i.issuer)).join(' und ') || 'ein anderes Tool'} an und hast hier kein
+              eigenes Passwort. Änderst du dort deine E-Mail-Adresse, gilt sie ab der nächsten Anmeldung auch hier.
+            </p>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Du möchtest dich auch ohne das andere Tool anmelden können? Dann <Link href="/mein-konto/forgot-password" className="underline">lege ein
+              Passwort fest</Link> - du bekommst dafür einen Link per E-Mail und meldest dich danach neu an.
+            </p>
+          </div>
+        )}
 
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-3">
           <h2 className="font-bold text-gray-900 dark:text-gray-100">Bestätigungs-Mails</h2>

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { loginUser } from '../actions'
 import AuthError from '../../ui/auth-error'
 import { sanitizeNextPath } from 'suite-kit'
-import { getIdps, idpLabel, loginRedirectIdp, shouldAutoRedirect } from '../../lib/suite'
+import { idpLabel, loginRedirectIdp, shouldAutoRedirect, staffIdps } from '../../lib/suite'
 import HardRedirect from './weiter/hard-redirect'
 
 /**
@@ -16,7 +16,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
   const hasError = params.error === '1';
   const wasReset = params.reset === '1';
   const next = sanitizeNextPath(params.next, '/admin');
-  const idps = getIdps();
+  const idps = staffIdps();
 
   // Bevorzugter Anbieter (SUITE_LOGIN_REDIRECT): direkt weiter, per echtem Seitenwechsel - die Seite
   // wird auch über Client-Links erreicht, und der Route Handler leitet zu einer anderen Domain weiter.
@@ -86,7 +86,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
         </form>
 
         {idps.length > 0 && (
-          <div className="border-t dark:border-gray-700 pt-4 space-y-2">
+          <div className="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-2">
             <p className="text-xs text-gray-500 dark:text-gray-400 text-center">Oder mit einem Konto aus einem anderen Tool:</p>
             {idps.map(idp => (
               // Bewusst <a> statt <Link>: ein Route Handler, der nicht vorab geladen werden soll.
@@ -105,7 +105,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
           <Link href="/admin/forgot-password" className={linkClass}>Passwort vergessen?</Link>
         </p>
 
-        <p className="text-xs text-center text-gray-500 dark:text-gray-400 border-t dark:border-gray-700 pt-4">
+        <p className="text-xs text-center text-gray-500 dark:text-gray-400 border-t border-gray-200 dark:border-gray-700 pt-4">
           Teilnehmendenkonto einer Veranstaltungsreihe? <Link href="/mein-konto/login" className={linkClass}>Hier einloggen</Link>
         </p>
       </div>

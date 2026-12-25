@@ -679,7 +679,7 @@ Gilt für Verwaltungskonten (`/admin/login`) **und** Teilnehmendenkonten (`/mein
 ## 🔗 Konten-Verbund mit anderen Tools (optional)
 
 Über das gemeinsame Paket [`suite-kit`](https://github.com/druXter/suite-kit) (Protokoll, Sicherheitsregeln und Format
-dort im README) kann man sich mit Verwaltungskonten (nicht Teilnehmendenkonten) auch mit dem Konto eines anderen Tools der Suite
+dort im README) kann man sich mit Verwaltungskonten (Teilnehmendenkonten: siehe die beiden Abschnitte darunter) auch mit dem Konto eines anderen Tools der Suite
 anmelden - z.B. dem Abstimmungstool - und umgekehrt. Es gibt **keinen zentralen Anbieter**: Jedes Tool ist zugleich
 Anbieter und Empfänger, und jedes bleibt mit eigenen Konten vollständig allein nutzbar.
 
@@ -732,6 +732,32 @@ Getrennt vom Verbund der Verwaltungskonten:
 * Freigaben verschwinden mit dem Konto (Löschen, Löschfrist). Getestet in `tests/e2e/suite-participant.spec.ts` (die
   Empfänger spielen dort kleine Test-Server); einmal gemeinsam mit dem echten Abstimmungstool durchgespielt.
 
+### Anmelden mit Konto (rsvp-app als Empfänger für Teilnehmendenkonten)
+
+Seit 2026-12-25 kann man sich bei „Mein Konto“ auch mit einem Teilnehmendenkonto aus einem anderen Tool anmelden, gedacht
+für das Tool [Konto](https://github.com/druXter/konto) (Idee N20). **Alles optional:** Ohne einen Eintrag mit
+`"participants": true` in `SUITE_IDPS` gibt es keinen Knopf, und eigene Konten mit Passwort funktionieren immer weiter.
+
+* **Konfiguration:** `SUITE_IDPS=[{"issuer":"https://konto.…","label":"Konto","participants":true,"staff":false}]`. Bei
+  Konto steht rsvp-app in `SUITE_PARTICIPANT_APPS` **und** `SUITE_PARTICIPANT_EMAIL_APPS`: Ohne bestätigte Adresse legt
+  rsvp-app kein Konto an, weil daran Bestätigungen und Erinnerungen hängen (steht dann im Log).
+* **Nie in die Verwaltung:** `staff: false` nimmt den Anbieter aus `/admin/login` heraus. Unabhängig davon öffnet dieser
+  Weg nur eine Gast-Sitzung, auch wenn das Teilnehmendenkonto mit einem Verwaltungskonto verknüpft ist.
+* **Zuordnung** (`GuestIdentity`, `app/lib/guest-federation.ts`) über (Anbieter, Kennung), nie über die Adresse: Gibt es
+  hier schon ein bestätigtes Konto mit derselben Adresse, kommt eine Meldung; man meldet sich mit Passwort an und
+  verknüpft unter „⚙️ Konto-Einstellungen“ → „Anmeldung über ein anderes Tool“. Eine nie bestätigte Registrierung ohne
+  Antworten wird ersetzt, damit niemand eine fremde Adresse blockieren kann.
+* **Name und Adresse:** Der Name gilt nur beim ersten Mal. Die Adresse zieht mit, solange sie hier noch die zuletzt von
+  dort gemeldete ist und niemand sonst sie benutzt.
+* **Konten ohne Passwort** bestätigen selbst keine Anmeldung für weitere Tools (keine Ketten) und können ihre letzte
+  Verknüpfung nicht lösen. Ein erstes Passwort gibt es über „Passwort vergessen“.
+* **Übersicht** (`POST /api/suite/overview`, `app/lib/account-overview.ts`): Das andere Tool fragt mit signierter Anfrage
+  nach den kommenden Terminen einer Kennung (Titel, Reihe, Datum, Antwort, offene Antworten als Aufgabe, Knöpfe zu
+  Zeitplan, Schichten usw.). Die Links gehen über `/api/suite/login?mode=participant…` und melden dabei an.
+* **Rücksprung ohne `state`:** Lädt ein Browser den Rücksprung doppelt, landet eine schon angemeldete Person ohne
+  Fehlermeldung bei „Mein Konto“. Eine neue Sitzung entsteht dabei nie. Das Log nennt, was genau fehlte.
+* Getestet in `tests/e2e/konto.spec.ts` gegen eine dritte Instanz und ein Test-Doppel (`tests/e2e/konto-server.ts`).
+
 ## 🔎 Auskunft und Löschung zu einer Adresse
 
 Auf dem Server, ohne Endpunkt im Netz (Idee Q8, Regeln in `suite-kit/docs/KONVENTIONEN.md` „Datenschutz“):
@@ -746,7 +772,7 @@ Für alle Tools auf einmal: `suite-kit/scripts/auskunft.sh <adresse> [--loeschen
 `~/auskunft/`). Gefunden wird ohne Groß-/Kleinschreibung; Tokens, Hashes und Push-Schlüssel stehen nie in der Ausgabe.
 Verwaltungskonten löscht das Skript nie (daran hängen Inhalte), es nennt sie in den Hinweisen.
 
-Findet Verwaltungskonto, Teilnehmendenkonto, Antworten (auch über das Konto oder eine Einladung an die Adresse) samt Personen, Menü, Mitbringliste, Wünschen und Anwesenheit sowie gesendete Nachrichten an Gäste. Löscht wie „Meine Daten löschen“ bzw. „Konto löschen“, meldet verknüpften Tools aber nichts - die Hinweise nennen die betroffenen Termine mit Seating, Zeitplan, Schichten oder Wichteln.
+Findet Verwaltungskonto, Teilnehmendenkonto (samt Verknüpfung mit einem Konto aus einem anderen Tool), Antworten (auch über das Konto oder eine Einladung an die Adresse) samt Personen, Menü, Mitbringliste, Wünschen und Anwesenheit sowie gesendete Nachrichten an Gäste. Löscht wie „Meine Daten löschen“ bzw. „Konto löschen“, meldet verknüpften Tools aber nichts - die Hinweise nennen die betroffenen Termine mit Seating, Zeitplan, Schichten oder Wichteln.
 
 ## 🧪 Tests
 

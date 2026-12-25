@@ -8,7 +8,8 @@ import { grantToolConsent } from '../actions'
 
 const ERRORS: Record<string, string> = {
   app: 'Dieses Tool darf keine Anmeldung mit deinem Teilnehmendenkonto anfordern, oder der Link ist unvollständig.',
-  unverified: 'Bitte bestätige zuerst dein Konto über den Link in deiner Bestätigungs-E-Mail.'
+  unverified: 'Bitte bestätige zuerst dein Konto über den Link in deiner Bestätigungs-E-Mail.',
+  nochain: 'Du meldest dich hier selbst über ein anderes Tool an. Nutze diese Anmeldung direkt in dem Tool, in das du möchtest.'
 }
 
 /**

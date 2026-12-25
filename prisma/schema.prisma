@@ -657,7 +657,9 @@ model ResourceAccess {
 model GuestUser {
   id            String  @id @default(cuid())
   email         String  @unique
-  passwordHash  String
+  // null = Konto aus der Anmeldung über einen Anbieter von Teilnehmendenkonten (GuestIdentity), noch ohne eigenes
+  // Passwort. "Passwort vergessen" legt ein erstes fest.
+  passwordHash  String?
   name          String
   phone         String?
   dietaryOption String?
@@ -698,6 +700,7 @@ model GuestUser {
   seriesMemberships GuestUserSeries[]
   eventInvites      GuestUserEvent[]
   participants      Participant[]
+  identities        GuestIdentity[]
   sessions          GuestSession[]
   apiTokens         GuestApiToken[]
   toolConsents      GuestToolConsent[]
@@ -820,6 +823,23 @@ model ExternalIdentity {
 
   @@unique([issuer, subject])
   @@index([userId])
+}
+
+// Dasselbe für ein Teilnehmendenkonto (GuestUser): Anmeldung über einen Anbieter mit "participants": true in SUITE_IDPS,
+// etwa das Tool "Konto" (app/lib/guest-federation.ts). Eigene Tabelle, damit eine Teilnehmenden-Bestätigung nie bei einem
+// Verwaltungskonto landet. subject = paarweise Kennung des Anbieters nur für rsvp-app. email = zuletzt bestätigte
+// Adresse: Nur solange das Konto hier noch genau diese Adresse hat, zieht eine Änderung beim Anbieter mit.
+model GuestIdentity {
+  id          String    @id @default(cuid())
+  issuer      String
+  subject     String
+  email       String?
+  guestUserId String
+  guestUser   GuestUser @relation(fields: [guestUserId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([issuer, subject])
+  @@unique([guestUserId, issuer])
 }
 
 // Zähler gegen Passwort-Raten und Mail-Flut (siehe app/lib/throttle.ts). `key` ist ein SHA-256-Hash

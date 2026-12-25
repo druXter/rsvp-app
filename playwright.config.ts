@@ -64,6 +64,12 @@ export const FOREIGN_TOOL_BASE_URL = 'http://127.0.0.1:3199'
 // (tests/e2e/login-redirect.spec.ts).
 export const REDIRECT_PORT = 3109
 export const UNREACHABLE_IDP = 'http://localhost:3198'
+// Dritte Instanz (gleicher Build, gleiche Datenbank, EIGENE BASE_URL): "Mein Konto" nimmt zusätzlich Anmeldungen aus dem
+// Tool "Konto" an (Test-Doppel in tests/e2e/konto-server.ts) und kennt einen zweiten Anbieter, der nicht erreichbar ist.
+// Die erste Instanz bleibt ohne Anbieter - alle übrigen Tests belegen damit den Betrieb ohne Konto.
+export const KONTO_PORT = 3114
+export const KONTO_BASE_URL = `http://127.0.0.1:${KONTO_PORT}`
+export const KONTO_ISSUER = 'http://localhost:3123'
 
 // Gilt für den Server UND für die Testprozesse (tests/e2e/helpers.ts greift direkt auf die
 // Datenbank zu). Relative SQLite-Pfade löst Prisma relativ zu prisma/schema.prisma auf.
@@ -147,6 +153,21 @@ export default defineConfig({
       ...SERVER_ENV,
       SUITE_IDPS: JSON.stringify([{ issuer: UNREACHABLE_IDP, label: 'Nirgendwo', autoProvision: false }]),
       SUITE_LOGIN_REDIRECT: UNREACHABLE_IDP
+    }
+  }, {
+    command: `npx next start -H 127.0.0.1 -p ${KONTO_PORT}`,
+    url: `${KONTO_BASE_URL}/impressum`,
+    reuseExistingServer: false,
+    timeout: 60_000,
+    stdout: 'ignore',
+    stderr: 'pipe',
+    env: {
+      ...SERVER_ENV,
+      BASE_URL: KONTO_BASE_URL,
+      SUITE_IDPS: JSON.stringify([
+        { issuer: KONTO_ISSUER, label: 'Konto', participants: true, staff: false },
+        { issuer: UNREACHABLE_IDP, label: 'Nirgendwo', participants: true, staff: false }
+      ])
     }
   }]
 })

@@ -41,6 +41,16 @@ export function getIdps(): IdpConfig[] {
   return (idps ??= selfOrigin() ? parseIdpConfig(process.env.SUITE_IDPS) : [])
 }
 
+/** Anbieter für VERWALTUNGSKONTEN - alle außer denen mit `"staff": false` in SUITE_IDPS. */
+export function staffIdps(): IdpConfig[] {
+  return getIdps().filter(idp => idp.staff)
+}
+
+/** Anbieter für TEILNEHMENDENKONTEN ("Mein Konto") - nur die mit `"participants": true` in SUITE_IDPS. */
+export function participantIdps(): IdpConfig[] {
+  return getIdps().filter(idp => idp.participants)
+}
+
 let trustedApps: string[] | undefined
 export function getTrustedApps(): string[] {
   return (trustedApps ??= parseTrustedApps(process.env.SUITE_TRUSTED_APPS))
@@ -94,10 +104,10 @@ export function loginRedirectIdp(): IdpConfig | null {
   const wanted = process.env.SUITE_LOGIN_REDIRECT?.trim()
   if (!wanted) return null
   const issuer = normalizeOrigin(wanted)
-  const idp = getIdps().find(i => i.issuer === issuer) ?? null
+  const idp = staffIdps().find(i => i.issuer === issuer) ?? null
   if (!idp && !warnedLoginRedirect) {
     warnedLoginRedirect = true
-    console.warn(`[suite] SUITE_LOGIN_REDIRECT: "${wanted}" steht nicht in SUITE_IDPS und wird ignoriert`)
+    console.warn(`[suite] SUITE_LOGIN_REDIRECT: "${wanted}" steht nicht (oder nur für Teilnehmende) in SUITE_IDPS und wird ignoriert`)
   }
   return idp
 }

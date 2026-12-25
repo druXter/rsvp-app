@@ -55,7 +55,7 @@ async function collect(email) {
     include: {
       seriesMemberships: { include: { series: { select: { title: true } } } },
       eventInvites: { include: { event: { select: { title: true, date: true } } } },
-      apiTokens: true, toolConsents: true,
+      apiTokens: true, toolConsents: true, identities: true,
       _count: { select: { sessions: true, pushSubscriptions: true } }
     }
   });
@@ -161,6 +161,7 @@ async function main() {
       prisma.guestSession.deleteMany({ where: { guestUserId: { in: guestUserIds } } }),
       prisma.guestApiToken.deleteMany({ where: { guestUserId: { in: guestUserIds } } }),
       prisma.guestToolConsent.deleteMany({ where: { guestUserId: { in: guestUserIds } } }),
+      prisma.guestIdentity.deleteMany({ where: { guestUserId: { in: guestUserIds } } }),
       prisma.guestUserPushSubscription.deleteMany({ where: { guestUserId: { in: guestUserIds } } }),
       prisma.guestUser.deleteMany({ where: { id: { in: guestUserIds } } }),
       prisma.guestMessage.updateMany({ where: { id: { in: found.messages.map(m => m.id) } }, data: { authorEmail: null } })

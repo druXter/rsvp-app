@@ -7,7 +7,7 @@ import { cookies } from 'next/headers'
 import { NEW_ADMIN_API_TOKEN_COOKIE } from '../../lib/api-auth'
 import { getCurrentGuestUser } from '../../lib/guest-auth'
 import { prisma } from '../../lib/prisma'
-import { getIdps, idpLabel } from '../../lib/suite'
+import { idpLabel, staffIdps } from '../../lib/suite'
 import AuthError from '../../ui/auth-error'
 import AdminShell from '../admin-shell'
 import { PageHeader, inputClass, SubmitButton } from '../../ui/kit'
@@ -58,7 +58,7 @@ export default async function AccountPage({
   const baseUrl = process.env.BASE_URL || 'https://rsvp.ramonroeser.de'
 
   const identities = await prisma.externalIdentity.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'asc' } })
-  const linkable = getIdps().filter(idp => !identities.some(i => i.issuer === idp.issuer))
+  const linkable = staffIdps().filter(idp => !identities.some(i => i.issuer === idp.issuer))
 
   return (
     <AdminShell user={user} width="narrow">

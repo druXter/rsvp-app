@@ -563,7 +563,7 @@ export async function linkGuestAccount(formData: FormData) {
 
   const guestUser = email ? await prisma.guestUser.findUnique({ where: { email }, include: { linkedUser: { select: { id: true } } } }) : null
   let passwordOk = false
-  if (guestUser) passwordOk = (await verifyPassword(password, guestUser.passwordHash)).ok
+  if (guestUser?.passwordHash) passwordOk = (await verifyPassword(password, guestUser.passwordHash)).ok
   else await verifyAgainstDummy(password)
 
   if (!guestUser || !passwordOk) redirect('/admin/account?error=guestlink-failed')

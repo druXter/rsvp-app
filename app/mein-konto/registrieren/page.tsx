@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { registerGuestUser } from '../actions'
 import { getCurrentGuestUser } from '../../lib/guest-auth'
 import AuthError from '../../ui/auth-error'
+import ParticipantIdps from '../../ui/participant-idps'
 import { ProofOfWork, SubmitButton, inputClass, linkClass } from '../../ui/kit'
 
 /**
@@ -50,6 +51,8 @@ export default async function GuestRegisterPage({ searchParams }: { searchParams
           <ProofOfWork />
           <SubmitButton>Konto erstellen</SubmitButton>
         </form>
+
+        <ParticipantIdps next={next} />
 
         <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
           Bereits ein Konto? <Link href={loginHref} className={linkClass}>Hier einloggen</Link>

@@ -57,7 +57,8 @@ export async function GET(request: NextRequest) {
  * Teilnehmendenkonto (GuestUser) für ein Tool aus SUITE_PARTICIPANT_APPS bestätigen
  * (suite-kit: Teilnehmenden-Bestätigung). Nie für Verwaltungskonten - die Gast-Sitzung ist ein
  * eigenes Cookie. Ablauf: nicht angemeldet -> Gast-Login, danach hierher zurück; nur bestätigte
- * Konten; beim ersten Mal (oder nach Entzug) die Zustimmungsseite /mein-konto/freigabe. Übertragen
+ * Konten mit eigenem Passwort (keine Ketten, wie bei Verwaltungskonten: für ein Konto aus einem anderen Tool bürgt
+ * dieses selbst); beim ersten Mal (oder nach Entzug) die Zustimmungsseite /mein-konto/freigabe. Übertragen
  * werden nur die paarweise Kennung aus GuestToolConsent und der Name - keine E-Mail.
  */
 async function participant(request: NextRequest, req: AuthorizeRequest, signer: Signer, origin: string) {
@@ -65,6 +66,7 @@ async function participant(request: NextRequest, req: AuthorizeRequest, signer: 
   const guest = await getCurrentGuestUser()
   if (!guest) return redirectResponse(`/mein-konto/login?next=${encodeURIComponent(here)}`, origin)
   if (!guest.isVerified) return redirectResponse('/mein-konto/freigabe?error=unverified', origin)
+  if (!guest.passwordHash) return redirectResponse('/mein-konto/freigabe?error=nochain', origin)
 
   const consent = await prisma.guestToolConsent.findUnique({ where: { guestUserId_app: { guestUserId: guest.id, app: req.app } } })
   if (!consent || consent.revokedAt) {

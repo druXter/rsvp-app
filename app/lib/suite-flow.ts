@@ -12,7 +12,21 @@ const isProduction = process.env.NODE_ENV === 'production'
 export const SUITE_STATE_COOKIE = isProduction ? '__Host-suite-state' : 'suite-state'
 export const SUITE_STATE_MAX_AGE_SECONDS = 10 * 60
 
-export type SuiteFlow = { state: string; issuer: string; next: string; mode: 'login' | 'link' }
+/**
+ * login/link: Verwaltungskonto (Anmelden bzw. Verknüpfen aus einer Sitzung heraus). participant/participant-link:
+ * dasselbe für ein Teilnehmendenkonto ("Mein Konto") - eigene Bestätigungsart, eigene Sitzung, eigene Tabelle.
+ */
+export const SUITE_MODES = ['login', 'link', 'participant', 'participant-link'] as const
+export type SuiteMode = (typeof SUITE_MODES)[number]
+export type SuiteFlow = { state: string; issuer: string; next: string; mode: SuiteMode }
+
+export const isSuiteMode = (value: unknown): value is SuiteMode => SUITE_MODES.some(mode => mode === value)
+export const isParticipantMode = (mode: SuiteMode) => mode === 'participant' || mode === 'participant-link'
+
+/** Wohin es ohne (gültiges) `next` geht. */
+export const DEFAULT_NEXT: Record<SuiteMode, string> = {
+  login: '/admin', link: '/admin/account', participant: '/mein-konto', 'participant-link': '/mein-konto/account'
+}
 
 export function parseFlow(raw: string | undefined): SuiteFlow | null {
   if (!raw) return null
@@ -20,7 +34,7 @@ export function parseFlow(raw: string | undefined): SuiteFlow | null {
     const value = JSON.parse(raw) as Partial<SuiteFlow>
     if (
       typeof value.state === 'string' && typeof value.issuer === 'string' &&
-      typeof value.next === 'string' && (value.mode === 'login' || value.mode === 'link')
+      typeof value.next === 'string' && isSuiteMode(value.mode)
     ) {
       return { state: value.state, issuer: value.issuer, next: value.next, mode: value.mode }
     }

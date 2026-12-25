@@ -7,6 +7,7 @@ import Link from 'next/link'
 import PinForm from '../../../[slug]/pin-form'
 import { registerGuestUser } from '../../../mein-konto/actions'
 import AuthError from '../../../ui/auth-error'
+import ParticipantIdps from '../../../ui/participant-idps'
 
 
 /**
@@ -76,6 +77,8 @@ export default async function RegisterGuestUserPage({
           <ProofOfWork />
           <SubmitButton>Konto erstellen</SubmitButton>
         </form>
+
+        <ParticipantIdps next={next || `/reihe/${series.slug}`} />
 
         <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
           Bereits ein Konto? <Link href={loginHref} className={linkClass}>Hier einloggen</Link>

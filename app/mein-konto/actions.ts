@@ -147,14 +147,15 @@ export async function loginGuestUser(formData: FormData) {
 
   const guestUser = email ? await prisma.guestUser.findUnique({ where: { email } }) : null
   let passwordOk = false
-  if (guestUser) {
+  if (guestUser?.passwordHash) {
     const check = await verifyPassword(password, guestUser.passwordHash)
     passwordOk = check.ok
     if (check.ok && check.needsRehash) {
       await prisma.guestUser.update({ where: { id: guestUser.id }, data: { passwordHash: await hashPassword(password) } })
     }
   } else {
-    // Gleich teure Prüfung wie bei bekannter Adresse, damit die Antwortzeit nichts verrät.
+    // Gleich teure Prüfung wie bei bekannter Adresse, damit die Antwortzeit nichts verrät - auch nicht, dass ein Konto
+    // kein eigenes Passwort hat (Anmeldung über ein anderes Tool, GuestIdentity).
     await verifyAgainstDummy(password)
   }
 
@@ -260,6 +261,7 @@ export async function changeGuestPassword(formData: FormData) {
   // Die Abfrage des aktuellen Passworts ist gedrosselt (Schutz gegen eine gekaperte Sitzung).
   const rule = passwordChangeRule(`guest:${guestUser.id}`)
   if (!(await reserve([rule]))) redirect('/mein-konto/account?error=locked')
+  if (!guestUser.passwordHash) redirect('/mein-konto/account?error=nopassword')
 
   const check = await verifyPassword(currentPassword, guestUser.passwordHash)
   if (!check.ok) {
@@ -295,6 +297,7 @@ export async function requestGuestEmailChange(formData: FormData) {
 
   const rule = passwordChangeRule(`guest:${guestUser.id}`)
   if (!(await reserve([rule]))) redirect('/mein-konto/account?error=locked')
+  if (!guestUser.passwordHash) redirect('/mein-konto/account?error=nopassword')
 
   const check = await verifyPassword(currentPassword, guestUser.passwordHash)
   if (!check.ok) {
@@ -555,6 +558,7 @@ function participantRequest(app: string, state: string) {
 export async function grantToolConsent(formData: FormData) {
   const guestUser = await requireGuestUser()
   if (!guestUser.isVerified) redirect('/mein-konto/freigabe?error=unverified')
+  if (!guestUser.passwordHash) redirect('/mein-konto/freigabe?error=nochain')
   const flow = participantRequest(String(formData.get('app') ?? ''), String(formData.get('state') ?? ''))
   if (!flow) redirect('/mein-konto/freigabe?error=app')
 
@@ -588,6 +592,19 @@ export async function unlinkAdminAccount() {
   const guestUser = await requireGuestUser()
   await prisma.user.updateMany({ where: { linkedGuestUserId: guestUser.id }, data: { linkedGuestUserId: null } })
   redirect('/mein-konto/account?adminUnlinked=1')
+}
+
+/**
+ * Entfernt die Verknüpfung mit einem Konto aus einem anderen Tool. Nur mit eigenem Passwort, sonst wäre die einzige
+ * Anmeldemöglichkeit weg (gleiches Prinzip wie unlinkIdentity für Verwaltungskonten).
+ */
+export async function unlinkGuestIdentity(formData: FormData) {
+  const guestUser = await requireGuestUser()
+  if (!guestUser.passwordHash) redirect('/mein-konto/account?error=lastlogin')
+  const identityId = formData.get('identityId')
+  if (typeof identityId !== 'string') return
+  await prisma.guestIdentity.deleteMany({ where: { id: identityId, guestUserId: guestUser.id } })
+  redirect('/mein-konto/account?unlinked=1')
 }
 
 /**

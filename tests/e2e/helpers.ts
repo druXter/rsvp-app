@@ -72,12 +72,13 @@ export async function createAccount(role: Role = 'CREATOR', options: { password?
 }
 
 /** Gast-seitiges Nutzer-Konto (GuestUser), standardmäßig bereits bestätigt. */
-export async function createGuestUser(options: { verified?: boolean; password?: string; email?: string } = {}): Promise<GuestUser> {
+export async function createGuestUser(options: { verified?: boolean; password?: string | null; email?: string } = {}): Promise<GuestUser> {
   return prisma.guestUser.create({
     data: {
       email: options.email ?? uniqueEmail('gast'),
       name: 'Gast ' + unique(),
-      passwordHash: await passwordHashFor(options.password ?? PASSWORD),
+      // null = Konto aus der Anmeldung über ein anderes Tool, ohne eigenes Passwort
+      passwordHash: options.password === null ? null : await passwordHashFor(options.password ?? PASSWORD),
       isVerified: options.verified ?? true
     }
   })

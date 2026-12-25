@@ -1,6 +1,5 @@
 // app/mein-konto/page.tsx
 import { formatEventDate, isArchived } from '../lib/event-date'
-import { prisma } from '../lib/prisma'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getCurrentGuestUser } from '../lib/guest-auth'
@@ -9,7 +8,7 @@ import { hideAccountInvite, logoutGuestUser, updateGuestProfile } from './action
 import { inputClass } from '../ui/kit'
 import AccountPushToggle from './account-push-toggle'
 import { accountToolLinks, type AccountToolLink } from '../lib/account-tools'
-import { TOOL_LINKS } from '../lib/linked-tools-store'
+import { answerState, loadAccountEvents, type AnswerState } from '../lib/account-events'
 import { Suspense } from 'react'
 import { loadToolOverviews } from '../lib/tool-overview'
 
@@ -36,33 +35,7 @@ export default async function MeinKontoPage() {
   // installierten PWA).
   const user = await getCurrentUser()
 
-  const memberships = await prisma.guestUserSeries.findMany({
-    where: { guestUserId: guestUser.id },
-    include: { series: { include: { events: { orderBy: { date: 'asc' }, include: { toolLinks: TOOL_LINKS } } } } },
-    orderBy: { createdAt: 'asc' }
-  })
-
-  const participants = await prisma.participant.findMany({
-    where: { guestUserId: guestUser.id },
-    include: { rsvps: true }
-  })
-  const participantBySeriesId = new Map(participants.map(p => [p.seriesId, p]))
-
-  // Weitere Termine außerhalb der eigenen Reihen: Einladungen dieses Kontos (GuestUserEvent, app/lib/guest-invites.ts)
-  // und Einzel-Events, auf die es mit dem Konto geantwortet hat - wie ein Termin einer Reihe, bis 48 h nach Beginn.
-  const memberSeriesIds = new Set(memberships.map(m => m.seriesId))
-  const rsvpByEvent = new Map(participants.flatMap(p => p.rsvps).map(r => [r.eventId, r]))
-  const participantByEvent = new Map(participants.flatMap(p => p.rsvps.map(r => [r.eventId, p] as const)))
-  const [invites, answeredSingle] = await Promise.all([
-    prisma.guestUserEvent.findMany({ where: { guestUserId: guestUser.id }, include: { event: { include: { series: true, toolLinks: TOOL_LINKS } } } }),
-    prisma.event.findMany({ where: { seriesId: null, id: { in: participants.filter(p => !p.seriesId).flatMap(p => p.rsvps.map(r => r.eventId)) } }, include: { series: true, toolLinks: TOOL_LINKS } })
-  ])
-  // Ausgeblendet bleibt ausgeblendet - auch wenn das Konto auf den Termin schon geantwortet hat
-  const hiddenEvents = new Set(invites.filter(i => i.hiddenAt).map(i => i.eventId))
-  const inviteByEvent = new Map(invites.map(i => [i.eventId, i.id]))
-  const otherEvents = [...new Map([...invites.map(i => i.event), ...answeredSingle].map(e => [e.id, e])).values()]
-    .filter(e => !hiddenEvents.has(e.id) && !isArchived(e) && !e.inviteOnly && !(e.seriesId && memberSeriesIds.has(e.seriesId)))
-    .sort((a, b) => a.date.getTime() - b.date.getTime())
+  const { memberships, participantBySeriesId, rsvpByEvent, participantByEvent, inviteByEvent, otherEvents } = await loadAccountEvents(guestUser.id)
 
   return (
     <main className="min-h-screen bg-gray-100 dark:bg-gray-900 py-12 px-4">
@@ -267,11 +240,14 @@ function ToolLinks({ title, links }: { title: string; links: AccountToolLink[] }
 
 /** Antwortstatus eines Termins (Reihen und weitere Termine gleich). */
 function AnswerBadge({ rsvp }: { rsvp?: { isAttending: boolean; isOnWaitlist: boolean; isMaybe: boolean } }) {
-  const style = 'text-xs px-2 py-1 rounded-full font-bold whitespace-nowrap'
-  if (!rsvp) return <span className={`bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 ${style}`}>Jetzt antworten</span>
-  if (rsvp.isMaybe) return <span className={`bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200 ${style}`}>Vielleicht</span>
-  if (!rsvp.isAttending) return <span className={`bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-200 ${style}`}>Abgesagt</span>
-  return rsvp.isOnWaitlist
-    ? <span className={`bg-orange-100 dark:bg-orange-950 text-orange-800 dark:text-orange-200 ${style}`}>Warteliste</span>
-    : <span className={`bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-200 ${style}`}>Zugesagt</span>
+  const [color, label] = ANSWER_BADGES[answerState(rsvp)]
+  return <span className={`${color} text-xs px-2 py-1 rounded-full font-bold whitespace-nowrap`}>{label}</span>
+}
+
+const ANSWER_BADGES: Record<AnswerState, [color: string, label: string]> = {
+  open: ['bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200', 'Jetzt antworten'],
+  maybe: ['bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200', 'Vielleicht'],
+  declined: ['bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-200', 'Abgesagt'],
+  waitlist: ['bg-orange-100 dark:bg-orange-950 text-orange-800 dark:text-orange-200', 'Warteliste'],
+  attending: ['bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-200', 'Zugesagt']
 }
