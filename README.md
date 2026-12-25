@@ -741,8 +741,9 @@ für das Tool [Konto](https://github.com/druXter/konto) (Idee N20). **Alles opti
 * **Konfiguration:** `SUITE_IDPS=[{"issuer":"https://konto.…","label":"Konto","participants":true,"staff":false}]`. Bei
   Konto steht rsvp-app in `SUITE_PARTICIPANT_APPS` **und** `SUITE_PARTICIPANT_EMAIL_APPS`: Ohne bestätigte Adresse legt
   rsvp-app kein Konto an, weil daran Bestätigungen und Erinnerungen hängen (steht dann im Log).
-* **Nie in die Verwaltung:** `staff: false` nimmt den Anbieter aus `/admin/login` heraus. Unabhängig davon öffnet dieser
-  Weg nur eine Gast-Sitzung, auch wenn das Teilnehmendenkonto mit einem Verwaltungskonto verknüpft ist.
+* **Verwaltung getrennt:** `staff: false` nimmt den Anbieter aus `/admin/login` heraus. Sollen auch Verwaltungskonten
+  über Konto gehen, stattdessen `"autoProvision":false,"mapAdminRole":false`: Dann kommt nur hinein, wer hier schon ein
+  Verwaltungskonto hat und es verknüpft hat. Unabhängig davon öffnet der Weg für Gäste nur eine Gast-Sitzung, auch wenn das Teilnehmendenkonto mit einem Verwaltungskonto verknüpft ist.
 * **Zuordnung** (`GuestIdentity`, `app/lib/guest-federation.ts`) über (Anbieter, Kennung), nie über die Adresse: Gibt es
   hier schon ein bestätigtes Konto mit derselben Adresse, kommt eine Meldung; man meldet sich mit Passwort an und
   verknüpft unter „⚙️ Konto-Einstellungen“ → „Anmeldung über ein anderes Tool“. Eine nie bestätigte Registrierung ohne
