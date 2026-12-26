@@ -293,6 +293,14 @@ test('Übersicht: Termine mit Antwort und Knöpfen, ohne fremde Angaben; Links m
   expect(items[3]).toMatchObject({ detail: 'Spieleabende · Datum wird noch abgestimmt', todo: true })
   expect(items[3].at).toBeUndefined()
 
+  // Antwort ohne Konto mit derselben Adresse: ein Hinweis vorneweg (app/lib/save-answer.ts), ohne Namen
+  const early = await createEvent(owner, { title: 'Früh zugesagt', date: new Date(Date.now() + 2 * day) })
+  const anonymous = await prisma.participant.create({ data: { name: 'Vorab', email: person.email } })
+  await prisma.rsvp.create({ data: { eventId: early.id, participantId: anonymous.id, isAttending: true } })
+  const withHint = parseOverviewResponse(await (await ask(overviewRequest(person.sub))).json(), KONTO_BASE_URL)!
+  expect(withHint).toHaveLength(5)
+  expect(withHint[0]).toMatchObject({ title: 'Eine Antwort ohne Anmeldung', detail: 'In „Mein Konto“ speichern', todo: true })
+
   // Der Link öffnet den Termin, auch wenn die Sitzung hier abgelaufen ist
   await page.context().clearCookies()
   await page.goto(items[1].url)

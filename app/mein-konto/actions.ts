@@ -21,6 +21,7 @@ import { clearFailures, clientIp, loginRules, passwordChangeRule, refund, regist
 import { generateApiToken, hashApiToken, NEW_API_TOKEN_COOKIE } from '../lib/api-auth'
 import { notifyLinkedToolsBeforeDelete, notifyLinkedToolsOfParticipants } from '../lib/linked-tools-notify'
 import { guestUserHasPush } from '../lib/push-subscriptions'
+import { saveAnswer } from '../lib/save-answer'
 import { type PushSubscriptionInput, singleLine, validPushSubscription, isSingleEmail } from 'suite-kit/web'
 
 
@@ -620,4 +621,21 @@ export async function hideAccountInvite(formData: FormData) {
   }
   revalidatePath('/mein-konto')
   redirect('/mein-konto')
+}
+
+/**
+ * Speichert eine ohne Anmeldung abgegebene Antwort in diesem Konto (app/lib/save-answer.ts) - über den persönlichen
+ * Link (`editToken`, Seite des Termins) oder die gleiche E-Mail-Adresse (`participantId`). Beide Werte kommen aus
+ * einem Formular, geprüft wird in saveAnswer.
+ */
+export async function saveAnswerToAccount(formData: FormData) {
+  const guestUser = await getCurrentGuestUser()
+  if (!guestUser) redirect('/mein-konto/login')
+  const editToken = formData.get('editToken')
+  const participantId = formData.get('participantId')
+  const result = typeof editToken === 'string' && editToken
+    ? await saveAnswer(guestUser, { editToken })
+    : typeof participantId === 'string' ? await saveAnswer(guestUser, { participantId }) : 'failed'
+  revalidatePath('/mein-konto')
+  redirect(`/mein-konto?answer=${result}`)
 }

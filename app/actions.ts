@@ -50,7 +50,7 @@ export async function submitRsvp(formData: FormData) {
   }
 
   try {
-    return await performRsvpSubmission(
+    const result = await performRsvpSubmission(
       {
         eventId,
         editToken,
@@ -85,6 +85,10 @@ export async function submitRsvp(formData: FormData) {
       },
       guestUser
     )
+    // Erfolgsseite: direkt zur Anmeldung oder, schon angemeldet (mit persönlichem Link geantwortet), zum Speichern
+    const saveToAccount = !result.canSaveToAccount ? null : (await getCurrentGuestUser()) ? 'save' as const : 'login' as const
+    const answered = { ...result, saveToAccount }
+    return answered
   } catch (error) {
     // Fehler, die Gäste selbst beheben können, als Meldung zurück ans Formular
     if (error instanceof RsvpInputError) return { error: error.message }

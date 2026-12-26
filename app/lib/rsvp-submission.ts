@@ -608,7 +608,9 @@ export async function performRsvpSubmission(
     qrCode,
     canChooseSeat,
     seatAfterPayment,
-    canOpenTimeline
+    canOpenTimeline,
+    // Antwort ohne Konto: lässt sich in "Mein Konto" speichern (app/lib/save-answer.ts)
+    canSaveToAccount: !participant.guestUserId && !event.inviteOnly
   }}
 
 /**

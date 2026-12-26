@@ -60,6 +60,16 @@ Ein schlankes, anpassbares und leistungsstarkes Event-Management-System, gebaut 
   bestätigte Antwort bleibt unberührt (die Adresse kann ein Dritter eingetippt haben, der sonst über seinen Link das
   Profil des Kontos sähe). Tippt ein angemeldetes Konto eine andere als seine Adresse ein, gilt sie wie bei allen
   anderen erst nach der Bestätigung.
+* **Erst antworten, dann anmelden (Idee Q20 der Suite,** `app/lib/save-answer.ts`**):** Eine Antwort ohne Konto lässt
+  sich nachträglich in „Mein Konto“ speichern - immer per Knopf, nie von selbst. Zwei Wege: über den persönlichen Link
+  (die Erfolgsseite führt über die Anmeldung dorthin zurück, auf der Seite des Termins steht dann der Knopf) oder unter
+  „Mein Konto“ im Abschnitt „Ohne Anmeldung geantwortet“, der Antworten zu aktuellen Terminen mit genau der bestätigten
+  Adresse des Kontos samt Namen zeigt (im Tool Konto ein Hinweis in der Übersicht). Danach gelten die Adresse des Kontos
+  und ein neuer persönlicher Link, Push-Abos entfallen, bei einer Reihe tritt das Konto ihr bei. Wartete die Zusage
+  noch auf die Bestätigung der Adresse, gilt sie damit als bestätigt (Platzvergabe und Mail wie beim Klick auf den
+  Link). Profil und Angaben der Antwort bleiben. Nicht möglich: im Einladungsmodus, wenn das Konto dort schon eine
+  eigene Antwort hat, und bei Zusagen aus Schichten mit anderer Adresse. Wer danach den alten Link öffnet, ohne
+  angemeldet zu sein, bekommt einen Hinweis. Getestet in `tests/e2e/save-answer.spec.ts`.
 * **Sitzplätze über Seating (optional):** Pro Termin mit einem Event im Sitzplatz-Tool Seating verknüpfbar. Zugesagte Gäste bekommen „Sitzplatz wählen“ (Seite, Erfolgsseite, Bestätigungsmail), Änderungen an Zusagen gehen automatisch an Seating, und der zugewiesene Platz erscheint als „Dein Platz: …“, beim Einlass und im CSV-Export - siehe [Verknüpfung mit Seating](#-verknüpfung-mit-seating-sitzplätze).
 * **Schichten (optional):** Pro Termin mit einem Event in Schichten (Dienste und Schichten, eigenes Tool) verknüpfbar. Helfer\*innen mit genug Schichten bekommen automatisch eine Zusage, in der Ticketkategorie ihrer Stufe („ab 1 Schicht: Helfer\*innen, ab 5: Helfer\*innen plus“) - siehe [Verknüpfung mit Schichten](#-verknüpfung-mit-schichten).
 * **Wichteln (optional):** Pro Termin mit einem Wichteln (eigenes Tool) verknüpfbar. Alle mit Zusage werden dort zum Wichteln eingeladen - siehe [Verknüpfung mit Wichteln](#-verknüpfung-mit-wichteln).
@@ -660,7 +670,7 @@ Gilt für Verwaltungskonten (`/admin/login`) **und** Teilnehmendenkonten (`/mein
   Node-Prozess auf einer SQLite-Datei.
 * **Persönlicher Link** (`?token=`, `editToken`) zählt nur für seinen eigenen Termin bzw. seine Reihe
   (`app/lib/edit-link.ts`); bei einem Einladungstermin nur, wenn die Einladung ihn abdeckt. Ein Link eines anderen
-  Termins wirkt wie keiner: Die Seite zeigt das leere Formular (bzw. das angemeldete Konto), eine Antwort wird eine
+  Termins wirkt wie keiner: Die Seite zeigt das leere Formular mit einem Hinweis (bzw. das angemeldete Konto), eine Antwort wird eine
   eigene neue (mit Bot-Schutz) - früher hing sie am fremden Participant und schrieb dessen Reihe um.
 * **Unbestätigte Teilnehmendenkonten** werden 7 Tage nach der Registrierung gelöscht (Cron `/api/cron/cleanup`), so
   lange gilt ihr Bestätigungslink. Eine neue Registrierung mit derselben Adresse ersetzt ein abgelaufenes sofort. Ein

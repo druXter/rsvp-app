@@ -110,6 +110,7 @@ export default function RsvpForm({
   const [timelineAfterSubmit, setTimelineAfterSubmit] = useState<boolean>(false)
   const [paymentAfterSubmit, setPaymentAfterSubmit] = useState<PaymentInfo | null>(null)
   const [seatAfterPaymentSubmit, setSeatAfterPaymentSubmit] = useState<boolean>(false)
+  const [saveToAccount, setSaveToAccount] = useState<'login' | 'save' | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   // Nach der Zahlung kann nur noch die Verwaltung die Kategorie ändern (performRsvpSubmission prüft das auch)
   // Helfer-Zusage aus Schichten: Zusage und Kategorie folgen den Schichten (app/lib/shift-helpers-store.ts)
@@ -149,6 +150,7 @@ export default function RsvpForm({
     setTimelineAfterSubmit(result.canOpenTimeline)
     setPaymentAfterSubmit(result.payment)
     setSeatAfterPaymentSubmit(result.seatAfterPayment)
+    setSaveToAccount(result.saveToAccount)
     setMaybeResult({ remindAt: result.maybeRemindAt, verify: result.needsVerification })
   }
 
@@ -169,6 +171,7 @@ export default function RsvpForm({
             <PushSubscribeToggle editToken={submittedToken} vapidPublicKey={vapidPublicKey} />
             <DeleteMyDataButton editToken={submittedToken} eventId={eventId} isSeriesShared={isSeriesShared} />
           </div>
+          <SaveToAccountLink state={saveToAccount} editToken={submittedToken} />
         </div>
       )
     }
@@ -192,6 +195,7 @@ export default function RsvpForm({
           <div className="mt-4">
             <DeleteMyDataButton editToken={submittedToken} eventId={eventId} isSeriesShared={isSeriesShared} />
           </div>
+          <SaveToAccountLink state={saveToAccount} editToken={submittedToken} />
         </div>
       )
     }
@@ -209,6 +213,7 @@ export default function RsvpForm({
           <div className="mt-4">
             <DeleteMyDataButton editToken={submittedToken} eventId={eventId} isSeriesShared={isSeriesShared} />
           </div>
+          <SaveToAccountLink state={saveToAccount} editToken={submittedToken} />
         </div>
       )
     }
@@ -231,6 +236,7 @@ export default function RsvpForm({
             <PushSubscribeToggle editToken={submittedToken} vapidPublicKey={vapidPublicKey} />
             <DeleteMyDataButton editToken={submittedToken} eventId={eventId} isSeriesShared={isSeriesShared} />
           </div>
+          <SaveToAccountLink state={saveToAccount} editToken={submittedToken} />
         </div>
       )
     }
@@ -258,7 +264,7 @@ export default function RsvpForm({
         {isAttending && (
           <a
             href={`/api/ical/${eventId}?token=${submittedToken}`}
-            className="inline-block bg-green-600 text-white font-bold py-2 px-6 rounded hover:bg-green-700 transition mt-2"
+            className="inline-block bg-green-700 text-white font-bold py-2 px-6 rounded hover:bg-green-800 transition mt-2"
           >
             📅 Zum Kalender hinzufügen
           </a>
@@ -282,6 +288,7 @@ export default function RsvpForm({
           <PushSubscribeToggle editToken={submittedToken} vapidPublicKey={vapidPublicKey} />
           <DeleteMyDataButton editToken={submittedToken} eventId={eventId} isSeriesShared={isSeriesShared} />
         </div>
+        <SaveToAccountLink state={saveToAccount} editToken={submittedToken} />
       </div>
     )
   }
@@ -623,6 +630,19 @@ function SeatAfterPaymentHint() {
   return (
     <p className="w-full mt-4 p-3 rounded-lg border border-lime-300 bg-lime-50 text-lime-900 dark:bg-lime-950 dark:border-lime-800 dark:text-lime-100 text-sm text-center">
       🪑 Deinen Sitzplatz kannst du wählen, sobald deine Zahlung eingegangen ist. Du bekommst dann eine Mail mit dem Link.
+    </p>
+  )
+}
+
+/** Nach dem Antworten ohne Konto: anmelden und zurück zum persönlichen Link - dort steht der Knopf zum Speichern (SaveAnswerBox). */
+function SaveToAccountLink({ state, editToken }: { state: 'login' | 'save' | null; editToken: string }) {
+  if (!state) return null
+  const page = `${window.location.pathname}?token=${editToken}`
+  return (
+    <p className="mt-6 text-sm text-center" data-testid="save-to-account">
+      Lieber ohne Link? <a href={state === 'save' ? page : `/mein-konto/login?next=${encodeURIComponent(page)}`} className="font-medium underline">
+        {state === 'save' ? 'In „Mein Konto“ speichern' : 'Anmelden und in „Mein Konto“ speichern'}
+      </a>
     </p>
   )
 }

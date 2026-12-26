@@ -32,18 +32,27 @@ export async function verifyParticipantByToken(token: string): Promise<{ editTok
     data: { isVerified: true, verifiedAt: new Date(), verifyToken: null }
   })
   if (claimed.count !== 1) return null
-  const verifiedParticipant = await prisma.participant.findUniqueOrThrow({ where: { id: participant.id } })
+  return finishVerification(participant.id)
+}
+
+/**
+ * Was nach der Bestätigung einer Adresse folgt: wartende Zusagen bekommen ihren Platz und die Bestätigungs-Mail,
+ * verknüpfte Tools erfahren davon. Der Aufrufer hat `isVerified` gerade selbst und nur einmal gesetzt - oben über den
+ * Token, sonst beim Speichern einer Antwort in "Mein Konto" (app/lib/save-answer.ts).
+ */
+export async function finishVerification(participantId: string): Promise<{ editToken: string; results: VerifiedRsvp[] }> {
+  const verifiedParticipant = await prisma.participant.findUniqueOrThrow({ where: { id: participantId } })
 
   // Alle Zusagen dieser Person, die auf die Verifizierung gewartet haben - nur bei Terminen mit Verifizierungs-Pflicht:
   // Seit „Vielleicht“ (docs/KONZEPT-VIELLEICHT.md) bestätigen auch Gäste von Terminen ohne Pflicht ihre Adresse, ihre
   // Zusagen dort haben die Bestätigung schon bekommen.
   const pendingRsvps = (await prisma.rsvp.findMany({
-    where: { participantId: participant.id, isAttending: true },
+    where: { participantId, isAttending: true },
     include: { event: { include: { series: true } } }
   })).filter(r => (r.event.series ? r.event.series.requireVerification : r.event.requireVerification))
   // „Vielleicht“-Antworten: ab jetzt läuft die Erinnerung (Cron), hier nur zur Anzeige
   const maybeRsvps = await prisma.rsvp.findMany({
-    where: { participantId: participant.id, maybeRemindAt: { not: null } },
+    where: { participantId, maybeRemindAt: { not: null } },
     include: { event: { include: { series: true } } }
   })
 

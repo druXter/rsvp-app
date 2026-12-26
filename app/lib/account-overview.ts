@@ -3,7 +3,9 @@ import { MAX_OVERVIEW_ITEMS, MAX_OVERVIEW_LINKS, OVERVIEW_LIMITS, type OverviewI
 import { answerState, loadAccountEvents, type AnswerState } from './account-events'
 import { accountToolLinks } from './account-tools'
 import { DATE_PENDING_TEXT, isArchived } from './event-date'
+import { prisma } from './prisma'
 import { deadlinePassed, formatDeadline } from './rsvp-deadline'
+import { savableByEmail } from './save-answer'
 
 /**
  * Die Termine eines Teilnehmendenkontos für die Übersicht im Tool "Konto" (/api/suite/overview): Titel, Reihe, Beginn,
@@ -39,6 +41,17 @@ export async function accountOverview(guestUserId: string, input: { origin: stri
     .sort((a, b) => Number(a.event.datePending) - Number(b.event.datePending) || a.event.date.getTime() - b.event.date.getTime())
 
   const items: OverviewItem[] = []
+  // Antworten ohne Konto mit dieser Adresse (app/lib/save-answer.ts): ein Hinweis für alle, gespeichert wird hier
+  const guestUser = await prisma.guestUser.findUnique({ where: { id: guestUserId } })
+  const savable = guestUser ? await savableByEmail(guestUser, now) : []
+  if (savable.length > 0) {
+    items.push({
+      title: savable.length === 1 ? 'Eine Antwort ohne Anmeldung' : `${savable.length} Antworten ohne Anmeldung`,
+      url: open('/mein-konto'),
+      detail: 'In „Mein Konto“ speichern',
+      todo: true
+    })
+  }
   for (const { event, participant, rsvp } of entries) {
     const url = open(event.series ? `/reihe/${event.series.slug}/${event.slug}` : `/${event.slug}`)
     // Konto verwirft Einträge mit zu langem Link - dann soll er auch keinen der höchstens 20 Plätze belegen.

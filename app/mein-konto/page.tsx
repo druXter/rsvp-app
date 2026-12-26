@@ -4,11 +4,12 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getCurrentGuestUser } from '../lib/guest-auth'
 import { getCurrentUser } from '../lib/auth'
-import { hideAccountInvite, logoutGuestUser, updateGuestProfile } from './actions'
-import { inputClass } from '../ui/kit'
+import { hideAccountInvite, logoutGuestUser, saveAnswerToAccount, updateGuestProfile } from './actions'
+import { buttonClass, inputClass, Notice, type NoticeTone } from '../ui/kit'
 import AccountPushToggle from './account-push-toggle'
 import { accountToolLinks, type AccountToolLink } from '../lib/account-tools'
 import { answerState, loadAccountEvents, type AnswerState } from '../lib/account-events'
+import { savableByEmail, type SavableAnswer, type SaveResult } from '../lib/save-answer'
 import { Suspense } from 'react'
 import { loadToolOverviews } from '../lib/tool-overview'
 
@@ -24,7 +25,7 @@ import { loadToolOverviews } from '../lib/tool-overview'
  * beeinflusst), aber bewusst ganz unten - beides ist nur beim ersten Einrichten oder
  * gelegentlich relevant, nicht bei jedem Besuch.
  */
-export default async function MeinKontoPage() {
+export default async function MeinKontoPage({ searchParams }: { searchParams: Promise<{ answer?: string | string[] }> }) {
   const guestUser = await getCurrentGuestUser()
   if (!guestUser) redirect('/mein-konto/login')
 
@@ -36,6 +37,10 @@ export default async function MeinKontoPage() {
   const user = await getCurrentUser()
 
   const { memberships, participantBySeriesId, rsvpByEvent, participantByEvent, inviteByEvent, otherEvents } = await loadAccountEvents(guestUser.id)
+
+  const { answer } = await searchParams
+  const saveResult = typeof answer === 'string' && Object.hasOwn(SAVE_RESULTS, answer) ? SAVE_RESULTS[answer as SaveResult] : null
+  const savable = await savableByEmail(guestUser)
 
   return (
     <main className="min-h-screen bg-gray-100 dark:bg-gray-900 py-12 px-4">
@@ -63,6 +68,10 @@ export default async function MeinKontoPage() {
             </form>
           </div>
         </div>
+
+        {saveResult && <Notice tone={saveResult[0]} testId="save-result">{saveResult[1]}</Notice>}
+
+        {savable.length > 0 && <SavableAnswers answers={savable} />}
 
         {/* Aus anderen Tools (Idee Q15): z.B. der eigene Stand in Gruppenkassen - lädt nach, ohne die Seite aufzuhalten */}
         <Suspense fallback={null}>
@@ -190,6 +199,48 @@ export default async function MeinKontoPage() {
 
       </div>
     </main>
+  )
+}
+
+const SAVE_RESULTS: Record<SaveResult, [tone: NoticeTone, text: string]> = {
+  saved: ['success', 'Gespeichert! Die Antwort gehört jetzt zu deinem Konto. Der bisherige persönliche Link gilt nicht mehr.'],
+  'saved-push': ['success', 'Gespeichert! Die Antwort gehört jetzt zu deinem Konto. Der bisherige persönliche Link und die darüber eingeschalteten Push-Nachrichten gelten nicht mehr - du kannst sie hier oben neu einschalten.'],
+  exists: ['info', 'Zu diesem Termin oder seiner Reihe hast du mit deinem Konto schon geantwortet. Die andere Antwort bleibt unverändert.'],
+  failed: ['error', 'Das hat nicht geklappt. Die Antwort gibt es nicht mehr, oder sie gehört schon zu einem Konto.']
+}
+
+/**
+ * Antworten ohne Konto mit der Adresse dieses Kontos (app/lib/save-answer.ts). Der Name steht dabei, weil sich mehrere
+ * Personen eine Adresse teilen können.
+ */
+function SavableAnswers({ answers }: { answers: SavableAnswer[] }) {
+  return (
+    <section className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-4" data-testid="savable-answers" aria-labelledby="savable-answers-title">
+      <div>
+        <h2 id="savable-answers-title" className="text-lg font-bold text-gray-900 dark:text-gray-100">Ohne Anmeldung geantwortet</h2>
+        <p className="text-sm text-gray-600 dark:text-gray-400">Diese Antworten tragen deine E-Mail-Adresse, gehören aber noch zu keinem Konto. Stammen sie von dir, kannst du sie hier speichern. Der bisherige persönliche Link gilt danach nicht mehr.</p>
+      </div>
+      <ul className="space-y-2">
+        {answers.map(answer => (
+          <li key={answer.participantId} className="flex flex-wrap justify-between items-center gap-3 p-3 rounded border border-gray-200 dark:border-gray-700">
+            <div className="min-w-0 space-y-1">
+              {answer.rsvps.map(rsvp => (
+                <div key={rsvp.id} className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium text-gray-900 dark:text-gray-100">{rsvp.event.title}</p>
+                  <AnswerBadge rsvp={rsvp} />
+                  <p className="w-full text-xs text-gray-500 dark:text-gray-400">📅 {formatEventDate(rsvp.event, 'short')}{answer.seriesTitle ? ` · ${answer.seriesTitle}` : ''}</p>
+                </div>
+              ))}
+              <p className="text-xs text-gray-500 dark:text-gray-400">Antwort von {answer.name}</p>
+            </div>
+            <form action={saveAnswerToAccount}>
+              <input type="hidden" name="participantId" value={answer.participantId} />
+              <button type="submit" className={buttonClass('primary')} aria-label={`Antwort von ${answer.name} zu ${answer.rsvps.map(r => r.event.title).join(', ')} speichern`}>Speichern</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

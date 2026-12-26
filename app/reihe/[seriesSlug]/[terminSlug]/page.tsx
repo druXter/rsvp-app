@@ -38,6 +38,8 @@ import { wishesForGuest } from '../../../lib/wishlist-store'
 import { reconfirmForGuest } from '../../../lib/reconfirm'
 import { isConfirmedRsvp } from '../../../lib/linked-tools'
 import ReconfirmBox from '../../../ui/reconfirm-box'
+import SaveAnswerBox, { InvalidLinkNotice } from '../../../ui/save-answer-box'
+import { savableByLink } from '../../../lib/save-answer'
 import InfoPageBox from '../../../ui/info-page-box'
 import { infoPageLinkOf } from '../../../lib/infopage'
 import { tickerLinkOf } from '../../../lib/ticker'
@@ -95,7 +97,8 @@ export default async function SeriesEventPage({
 
   // Participant + dessen Antwort zu GENAU DIESEM Termin laden
   // Ein Link eines anderen Termins zählt wie keiner (app/lib/edit-link.ts) - dann gilt die Gast-Session bzw. das leere Formular
-  const linked = await participantForLink(typeof currentSearchParams?.token === 'string' ? currentSearchParams.token : null, event)
+  const sentToken = typeof currentSearchParams?.token === 'string' ? currentSearchParams.token : null
+  const linked = await participantForLink(sentToken, event)
   const token = linked ? linked.editToken : undefined
   let participant = null
   let existingRsvp = null
@@ -174,6 +177,12 @@ export default async function SeriesEventPage({
     askAllergies: series.askAllergies,
   })
 
+  // Antwort ohne Konto über ihren persönlichen Link: in "Mein Konto" speichern (app/lib/save-answer.ts)
+  const path = `/reihe/${series.slug}/${event.slug}`
+  const account = sentToken ? await getCurrentGuestUser() : null
+  const savable = linked ? await savableByLink(linked.editToken, account) : null
+  const invalidLink = !!sentToken && !linked && !(participant && 'id' in participant)
+
   // Rückbestätigung (app/lib/reconfirm.ts): nur mit persönlichem Participant (Link oder Konto) und Antwort zu diesem Termin
   const reconfirmBox = participant && 'id' in participant && existingRsvp
     ? reconfirmForGuest(event, existingRsvp, isConfirmedRsvp(existingRsvp, participant, series.requireVerification))
@@ -248,6 +257,9 @@ export default async function SeriesEventPage({
 
         {/* Rückbestätigung (Idee L30): „Kommst du noch?“ mit Knöpfen, nur für die eigene feste Zusage */}
         {reconfirm && <ReconfirmBox eventId={event.id} editToken={reconfirm.editToken} {...reconfirm.box} className="" />}
+
+        {savable && linked && <SaveAnswerBox answer={savable} editToken={linked.editToken} path={path} />}
+        {invalidLink && <InvalidLinkNotice path={path} loggedIn={!!account} />}
 
         <RsvpForm
           bringSlots={await bringSlotsForForm(event.id, existingRsvp?.id ?? null)}

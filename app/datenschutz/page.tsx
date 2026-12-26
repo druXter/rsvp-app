@@ -89,7 +89,15 @@ export default function DatenschutzPage() {
             Name, Telefon, Essenswunsch und Allergien übernehmen wir ins Konto. Gibt es zu dem Termin schon eine Antwort
             ohne Konto mit genau der E-Mail-Adresse deines (bestätigten) Kontos, ordnen wir sie beim nächsten Antworten
             deinem Konto zu, statt eine zweite anzulegen. Ohne Anmeldung oder über deinen persönlichen Link bleibt die
-            Antwort wie bisher ohne Konto.
+            Antwort ohne Konto, bis du sie selbst dort speicherst.
+          </p>
+          <p className="mt-2">
+            <strong>Frühere Antworten im Konto speichern:</strong> Unter &quot;Mein Konto&quot; zeigen wir dir Antworten ohne
+            Konto, die genau die bestätigte E-Mail-Adresse deines Kontos tragen (Termin, Name und Zu- oder Absage). Erst
+            wenn du dort oder über den persönlichen Link der Antwort auf &quot;Speichern&quot; klickst, verknüpfen wir sie mit
+            deinem Konto. Dabei ersetzen wir die E-Mail-Adresse der Antwort durch die deines Kontos, der bisherige
+            persönliche Link wird ungültig, und darüber eingerichtete Push-Abos löschen wir. Nutzt du das Tool Konto,
+            nennt ihm unsere Übersicht nur die Anzahl solcher Antworten.
           </p>
           <p className="mt-2">
             <strong>Einladung deines Teilnehmendenkontos zu weiteren Terminen:</strong> Hast du mit deinem Konto bei einer
