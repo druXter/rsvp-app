@@ -188,8 +188,10 @@ export default function DatenschutzPage() {
             Anmeldung, solange du hier keine andere eingetragen hast. Fragt uns das andere Tool mit einer signierten
             Anfrage und derselben Kennung nach einer Übersicht, bekommt es eine <strong>Liste deiner kommenden
             Termine</strong> (Titel, Reihe, Datum, ob du zu- oder abgesagt hast oder eine Antwort fehlt, und Links dorthin),
-            um sie dir anzuzeigen - keine Essenswünsche, Begleitpersonen oder Angaben anderer. <strong>Antwortest du in der
-            App des anderen Tools</strong>, schicken wir auf eine ebenso signierte Anfrage das Anmeldeformular des Termins mit
+            um sie dir anzuzeigen - keine Essenswünsche, Begleitpersonen oder Angaben anderer. Zeigst du die Termine in der <strong>App
+            des anderen Tools</strong> an und hast du ihr das erlaubt, bekommt es auf Anfrage auch Ort, Ende und Beschreibung und zu deiner
+            Zusage Ticket, offenen Betrag, Zahl der Begleitungen, Essenswunsch, was du mitbringst, deinen Sitzplatz und deinen
+            Einlass-Code - nie Allergien, Namen von Begleitpersonen oder Angaben anderer. <strong>Antwortest du in dieser App</strong>, schicken wir auf eine ebenso signierte Anfrage das Anmeldeformular des Termins mit
             deinen bisherigen Angaben (je nach Termin auch Telefonnummer, Essenswunsch, Allergien und Begleitpersonen) dorthin
             und speichern deine Antwort wie eine, die du hier abschickst. Rechtsgrundlage ist die
             Bereitstellung deines Kontos (Art. 6 Abs. 1 lit. b DSGVO). Die Verknüpfung kannst du unter

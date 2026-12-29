@@ -28,6 +28,6 @@ export async function POST(request: Request) {
     where: { issuer_subject: { issuer: claims.iss, subject: claims.sub } },
     select: { guestUserId: true, guestUser: { select: { isVerified: true } } }
   })
-  const items = identity?.guestUser.isVerified ? await accountOverview(identity.guestUserId, { origin, issuer: claims.iss }) : []
+  const items = identity?.guestUser.isVerified ? await accountOverview(identity.guestUserId, { origin, issuer: claims.iss, details: claims.details }) : []
   return NextResponse.json(buildOverviewResponse(items), { headers: NO_STORE })
 }

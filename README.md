@@ -767,6 +767,9 @@ für das Tool [Konto](https://github.com/druXter/konto) (Idee N20). **Alles opti
 * **Übersicht** (`POST /api/suite/overview`, `app/lib/account-overview.ts`): Das andere Tool fragt mit signierter Anfrage
   nach den kommenden Terminen einer Kennung (Titel, Reihe, Datum, Antwort, offene Antworten als Aufgabe, Knöpfe zu
   Zeitplan, Schichten usw.). Die Links gehen über `/api/suite/login?mode=participant…` und melden dabei an.
+  Mit `details: true` in der Anfrage (Terminseite der Android-App, suite-kit v0.26.0) kommen Ort, Ende, Beschreibung, eigene
+  Angaben und der Einlass-Code dazu (`app/lib/account-details.ts`), **nie Allergien oder Namen anderer**: Die App legt das auf
+  dem Gerät ab.
 * **Antworten** (`POST /api/suite/answer`, `app/lib/account-answer.ts`, suite-kit v0.25.0): Darüber beantwortet man Termine in
   der Android-App von Konto. rsvp-app beschreibt das Formular als Daten (dieselben Fragen wie auf der Seite, mit den
   bisherigen Angaben) und speichert die Antwort über dieselbe Logik wie die Seite (`performRsvpSubmission`): Frist, Warteliste,

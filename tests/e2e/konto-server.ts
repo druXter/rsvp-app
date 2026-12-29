@@ -25,8 +25,8 @@ export function setPerson(value: KontoPerson | null) {
 export const lastRedirectToApp = () => lastRedirect
 
 /** Anfrage "Übersicht für Teilnehmende", wie Konto sie an rsvp-app schickt. */
-export function overviewRequest(subject: string, input: { audience?: string; issuer?: string } = {}): string {
-  return issueOverviewRequest(signer, { issuer: input.issuer ?? KONTO_ISSUER, audience: input.audience ?? KONTO_BASE_URL, subject })
+export function overviewRequest(subject: string, input: { audience?: string; issuer?: string; details?: boolean } = {}): string {
+  return issueOverviewRequest(signer, { issuer: input.issuer ?? KONTO_ISSUER, audience: input.audience ?? KONTO_BASE_URL, subject, details: input.details })
 }
 
 /** Anfrage "Antworten für Teilnehmende": Formular holen oder Antwort abschicken. */

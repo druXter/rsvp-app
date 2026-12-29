@@ -222,3 +222,60 @@ test('nur gültig signierte Anfragen von Konto', async ({ request }) => {
   expect((await request.post('/api/suite/overview', { data: answerRequest(sub, { action: 'form', item: event.id }), headers: { 'Content-Type': 'text/plain' } })).status()).toBe(401)
   expect((await submit(request, sub, event, good.values)).ok).toBe(true)
 })
+
+test('Einzelheiten für die Terminseite der App: Ort, eigene Angaben, Einlass-Code - nur auf Wunsch', async ({ request }) => {
+  const { guest, sub } = await person({ dietaryOption: 'Vegan', allergies: 'Nüsse' })
+  const read = async (details = true) => {
+    const response = await request.post('/api/suite/overview', { data: overviewRequest(sub, { details }), headers: { 'Content-Type': 'text/plain' } })
+    const body = await response.text()
+    // Allergien und Namen anderer legt die App nicht auf dem Gerät ab
+    for (const secret of ['Nüsse', 'Laktose', 'Eva']) expect(body).not.toContain(secret)
+    return { body, items: parseOverviewResponse(JSON.parse(body), KONTO_BASE_URL)! }
+  }
+  const event = await createEvent(await createAccount(), {
+    title: 'Winterball', location: 'Hütte, Waldweg 1', description: 'Einlass ab 19 Uhr\nBitte warm anziehen', duration: 5, enableCheckin: true, maxCompanions: 2,
+    formConfig: JSON.stringify({ askDiet: true, askAllergies: true, askBringingItem: true })
+  })
+  await invite(guest.id, event)
+
+  // Noch ohne Antwort: nur, was auch auf der Seite des Termins steht
+  const end = new Date(event.date.getTime() + 5 * 60 * 60 * 1000).toISOString()
+  const base = { end, place: 'Hütte, Waldweg 1', about: 'Einlass ab 19 Uhr\nBitte warm anziehen' }
+  expect((await read()).items[0].more).toEqual(base)
+  const plain = await read(false)
+  expect(plain.items).toMatchObject([{ title: 'Winterball', todo: true }])
+  expect(plain.body).not.toContain('Waldweg')
+
+  expect((await submit(request, sub, event, { answer: 'yes', diet: 'Vegan', allergies: 'Nüsse', item: 'Punsch', companions: [{ name: 'Eva', age: 'ADULT', diet: 'Vegetarisch', allergies: 'Laktose' }] })).ok).toBe(true)
+  const saved = (await rsvpOf(guest.id, event))!
+  const category = await prisma.ticketCategory.create({ data: { eventId: event.id, label: 'Studierende', priceCents: 2500, position: 0 } })
+  const update = (data: Parameters<typeof prisma.rsvp.update>[0]['data']) => prisma.rsvp.update({ where: { id: saved.id }, data })
+  await update({ ticketCategoryId: category.id, amountCents: 2500, paymentDueAt: new Date('2027-05-01T10:00:00Z'), seatingLabel: 'Tisch 7' })
+  const pass = { code: `${KONTO_BASE_URL}/admin/checkin/${saved.id}`, hint: 'Gilt für 2 Personen' }
+  const first = (await read()).items[0].more!
+  expect(first).toMatchObject({ ...base, pass })
+  expect(first.facts!.map(f => [f.label, f.value.replace(/\u00a0/g, ' ')])).toEqual([
+    ['Ticket', 'Studierende'], ['Noch zu bezahlen', '25,00 € bis 01.05.2027'], ['Begleitungen', '1'], ['Essenswunsch', 'Vegan'], ['Du bringst mit', 'Punsch'], ['Sitzplatz', 'Tisch 7']
+  ])
+  expect((await read(false)).body).not.toContain('checkin')
+
+  await update({ paidAt: new Date() })
+  expect((await read()).items[0].more!.facts).toContainEqual({ label: 'Bezahlung', value: 'Bezahlt' })
+
+  // Kein Code ohne festen Platz, ohne bestätigte Adresse, ohne Einlass oder nach einer Absage
+  await update({ isOnWaitlist: true })
+  const waiting = (await read()).items[0].more!
+  expect(waiting.pass).toBeUndefined()
+  expect(waiting.facts!.map(f => f.label)).not.toContain('Sitzplatz')
+  await update({ isOnWaitlist: false })
+  await prisma.event.update({ where: { id: event.id }, data: { requireVerification: true } })
+  await prisma.participant.update({ where: { id: saved.participantId }, data: { isVerified: false } })
+  expect((await read()).items[0].more!.pass).toBeUndefined()
+  await prisma.participant.update({ where: { id: saved.participantId }, data: { isVerified: true } })
+  expect((await read()).items[0].more!.pass).toEqual(pass)
+  await prisma.event.update({ where: { id: event.id }, data: { enableCheckin: false } })
+  expect((await read()).items[0].more!.pass).toBeUndefined()
+  await prisma.event.update({ where: { id: event.id }, data: { enableCheckin: true, datePending: true } })
+  await update({ isAttending: false })
+  expect((await read()).items[0].more).toEqual({ place: base.place, about: base.about })
+})

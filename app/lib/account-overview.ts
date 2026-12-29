@@ -1,6 +1,7 @@
 // app/lib/account-overview.ts
 import { MAX_OVERVIEW_ITEMS, MAX_OVERVIEW_LINKS, OVERVIEW_LIMITS, type OverviewItem } from 'suite-kit'
 import { canAnswerByAccount } from './account-answer'
+import { accountDetails } from './account-details'
 import { answerState, loadAccountEvents, type AnswerState } from './account-events'
 import { accountLink, eventPath } from './account-link'
 import { accountToolLinks } from './account-tools'
@@ -12,7 +13,8 @@ import { savableByEmail } from './save-answer'
 /**
  * Die Termine eines Teilnehmendenkontos für die Übersicht im Tool "Konto" (/api/suite/overview): Titel, Reihe, Beginn,
  * eigene Antwort und die Knöpfe der verknüpften Tools - keine anderen Personen, keine Angaben aus dem Formular. Links:
- * siehe app/lib/account-link.ts.
+ * siehe app/lib/account-link.ts. Mit `details` (Terminseite der App) kommen Ort, eigene Angaben und Einlass-Code dazu, siehe
+ * app/lib/account-details.ts.
  */
 
 const BADGE: Record<AnswerState, { badge?: string; tone?: OverviewItem['tone'] }> = {
@@ -24,7 +26,7 @@ const BADGE: Record<AnswerState, { badge?: string; tone?: OverviewItem['tone'] }
   attending: { badge: 'Zugesagt', tone: 'positive' }
 }
 
-export async function accountOverview(guestUserId: string, input: { origin: string; issuer: string; now?: Date }): Promise<OverviewItem[]> {
+export async function accountOverview(guestUserId: string, input: { origin: string; issuer: string; now?: Date; details?: boolean }): Promise<OverviewItem[]> {
   const now = input.now ?? new Date()
   const { memberships, participantBySeriesId, rsvpByEvent, participantByEvent, otherEvents } = await loadAccountEvents(guestUserId)
   const open = (path: string) => accountLink(input, path)
@@ -53,6 +55,10 @@ export async function accountOverview(guestUserId: string, input: { origin: stri
       todo: true
     })
   }
+  const rsvpIds = input.details ? entries.flatMap(({ rsvp }) => (rsvp ? [rsvp.id] : [])) : []
+  const detailed = new Map((rsvpIds.length === 0 ? [] : await prisma.rsvp.findMany({
+    where: { id: { in: rsvpIds } }, include: { persons: true, ticketCategory: { select: { label: true } } }
+  })).map(row => [row.id, row]))
   for (const { event, participant, rsvp } of entries) {
     const url = open(eventPath(event))
     // Konto verwirft Einträge mit zu langem Link - dann soll er auch keinen der höchstens 20 Plätze belegen.
@@ -73,7 +79,8 @@ export async function accountOverview(guestUserId: string, input: { origin: stri
       ...(todo ? { todo } : BADGE[state]),
       ...(links.length > 0 ? { links } : {}),
       // Antworten geht auch direkt aus der App (app/lib/account-answer.ts)
-      ...(canAnswerByAccount(event, now) ? { answer: event.id } : {})
+      ...(canAnswerByAccount(event, now) ? { answer: event.id } : {}),
+      ...(input.details ? { more: accountDetails(event, participant, rsvp && detailed.get(rsvp.id)) } : {})
     })
     if (items.length === MAX_OVERVIEW_ITEMS) break
   }
