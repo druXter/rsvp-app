@@ -48,7 +48,7 @@ const ids = (f: AnswerForm) => f.fields.map(field => field.id)
 const field = (f: AnswerForm, id: string) => f.fields.find(x => x.id === id) as Record<string, unknown> | undefined
 
 test('einfacher Termin: zusagen, ändern, absagen', async ({ request }) => {
-  const { guest, sub } = await person()
+  const { guest, sub } = await person({ dietaryOption: 'Vegan', allergies: 'Nüsse' })
   const event = await createEvent(await createAccount(), { title: 'Spieleabend', location: 'Küche' })
   await invite(guest.id, event)
   const items = parseOverviewResponse(await (await request.post('/api/suite/overview', { data: overviewRequest(sub), headers: { 'Content-Type': 'text/plain' } })).json(), KONTO_BASE_URL)!
@@ -63,6 +63,9 @@ test('einfacher Termin: zusagen, ändern, absagen', async ({ request }) => {
   const saved = (await rsvpOf(guest.id, event))!
   expect(saved).toMatchObject({ isAttending: true, additionalInfo: 'Zeile 1\nZeile 2', declineReason: null })
   expect(saved.participant).toMatchObject({ name: guest.name, email: guest.email, isVerified: true })
+  // Der Termin fragt nicht danach: Die Veranstaltung erfährt es nicht, das Profil behält es
+  expect(saved.participant).toMatchObject({ dietaryOption: null, allergies: null })
+  expect(await prisma.guestUser.findUnique({ where: { id: guest.id } })).toMatchObject({ dietaryOption: 'Vegan', allergies: 'Nüsse' })
 
   const second = await form(request, sub, event)
   expect(second.submitLabel).toBe('Änderungen speichern')

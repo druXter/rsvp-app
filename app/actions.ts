@@ -61,7 +61,8 @@ export async function submitRsvp(formData: FormData) {
         maybeRemindAt: formData.has('maybeRemindAt') ? parseBerlinDateTime(String(formData.get('maybeRemindAt'))) : null,
         phone: formData.get('phone') as string || null,
         dietaryOption: formData.get('dietaryOption') as string || null,
-        allergies: formData.get('allergies') as string || null,
+        // Gezeigt und geleert ('') löscht die Angabe, nicht gezeigt (null) lässt sie stehen
+        allergies: (formData.get('allergies') as string | null)?.trim() ?? null,
         emailInput: formData.get('email') as string || null,
         drinksAlcohol: formData.has('drinksAlcohol') ? formData.get('drinksAlcohol') === 'true' : null,
         additionalInfo: formData.get('additionalInfo') as string || null,

@@ -60,6 +60,8 @@ Ein schlankes, anpassbares und leistungsstarkes Event-Management-System, gebaut 
   bestätigte Antwort bleibt unberührt (die Adresse kann ein Dritter eingetippt haben, der sonst über seinen Link das
   Profil des Kontos sähe). Tippt ein angemeldetes Konto eine andere als seine Adresse ein, gilt sie wie bei allen
   anderen erst nach der Bestätigung.
+* **Profil und Antwort:** Ins Profil des Kontos kommt nur, wonach der Termin gefragt hat, alles andere bleibt dort stehen.
+  Leert man das Feld für Allergien, ist die Angabe gelöscht, an der Antwort und im Profil (Widerruf der Einwilligung).
 * **Erst antworten, dann anmelden (Idee Q20 der Suite,** `app/lib/save-answer.ts`**):** Eine Antwort ohne Konto lässt
   sich nachträglich in „Mein Konto“ speichern - immer per Knopf, nie von selbst. Zwei Wege: über den persönlichen Link
   (die Erfolgsseite führt über die Anmeldung dorthin zurück, auf der Seite des Termins steht dann der Knopf) oder unter

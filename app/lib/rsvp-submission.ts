@@ -390,7 +390,7 @@ export async function performRsvpSubmission(
       email: finalEmail,
       phone: phone ?? existingParticipant?.phone ?? null,
       dietaryOption: dietaryOption ?? existingParticipant?.dietaryOption ?? null,
-      // '' = gezeigt und geleert (app/lib/account-answer.ts): löschen. null = nicht angegeben: bisherige behalten.
+      // '' = gezeigt und geleert: löschen. null = nicht angegeben: bisherige behalten.
       allergies: allergies === '' ? null : allergies ?? existingParticipant?.allergies ?? null,
     }
 
@@ -427,7 +427,13 @@ export async function performRsvpSubmission(
     if (linkedGuestUserId) {
       await prisma.guestUser.update({
         where: { id: linkedGuestUserId },
-        data: { name: participant.name, phone: participant.phone, dietaryOption: participant.dietaryOption, allergies: participant.allergies }
+        // Nur, was diese Antwort enthielt: Wonach der Termin nicht fragt, darf im Profil nicht verloren gehen
+        data: {
+          name: participant.name,
+          ...(phone !== null ? { phone: participant.phone } : {}),
+          ...(dietaryOption !== null ? { dietaryOption: participant.dietaryOption } : {}),
+          ...(allergies !== null ? { allergies: participant.allergies } : {})
+        }
       })
     }
     if (guestUser && event.seriesId) {

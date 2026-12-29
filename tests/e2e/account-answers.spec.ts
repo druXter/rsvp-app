@@ -1,6 +1,6 @@
 import { expect, test, type Browser } from '@playwright/test'
 import type { GuestUser } from '@prisma/client'
-import { createAccount, createEvent, createGuestUser, linkTool, plantGuestSession, prisma } from './helpers'
+import { createAccount, createEvent, createGuestUser, createRsvp, linkTool, plantGuestSession, prisma } from './helpers'
 import { TEST_TIMELINE_BASE_URL, TEST_WICHTELN_BASE_URL } from '../../playwright.config'
 
 // Wer angemeldet ist, antwortet immer mit seinem Konto (app/lib/account-participant.ts) - auch bei Einzel-Events ohne
@@ -117,4 +117,59 @@ test('Mein Konto zeigt bei einer Zusage die verknüpften Tools (Idee Q15), bei A
   await prisma.rsvp.update({ where: { id: rsvp.id }, data: { isAttending: false } })
   await page.reload()
   await expect(page.getByTestId('account-tools')).toHaveCount(0)
+})
+
+test('geleerte Allergien sind weg, auch im Profil; nicht gefragte und verborgene Angaben bleiben', async ({ browser }) => {
+  const owner = await createAccount('CREATOR')
+  const profile = { phone: '0151 1', dietaryOption: 'Vegan', allergies: 'Nüsse' }
+  const guest = await createGuestUser()
+  await prisma.guestUser.update({ where: { id: guest.id }, data: profile })
+  const profileNow = () => prisma.guestUser.findUniqueOrThrow({ where: { id: guest.id }, select: { phone: true, dietaryOption: true, allergies: true } })
+  const answerOf = (eventId: string) => prisma.rsvp.findFirst({ where: { eventId }, include: { participant: true } })
+  const page = await asGuest(browser, guest)
+
+  // Fragt nach nichts davon: Das Profil bleibt, und die Veranstaltung erfährt nichts, wonach sie nicht gefragt hat
+  const plain = await createEvent(owner, { formConfig: FORM })
+  await page.goto(`/${plain.slug}`)
+  await page.locator('input[name="isAttending"][value="true"]').check()
+  await page.getByRole('button', { name: 'Antwort absenden' }).click()
+  await expect(page.getByText('Danke für deine Anmeldung!')).toBeVisible()
+  expect((await answerOf(plain.id))!.participant).toMatchObject({ phone: null, dietaryOption: null, allergies: null })
+  expect(await profileNow()).toEqual(profile)
+
+  const asking = await createEvent(owner, { formConfig: JSON.stringify({ askEmail: true, askPhone: false, askDiet: false, askAlcohol: false, askAllergies: true }) })
+  await page.goto(`/${asking.slug}`)
+  await page.locator('input[name="isAttending"][value="true"]').check()
+  await expect(page.locator('#allergies')).toHaveValue('Nüsse')
+  await page.getByRole('button', { name: 'Antwort absenden' }).click()
+  await expect(page.getByText('Danke für deine Anmeldung!')).toBeVisible()
+  expect((await answerOf(asking.id))!.participant.allergies).toBe('Nüsse')
+
+  // Absage: Das Feld ist nicht zu sehen, die Angabe bleibt
+  const change = async (attending: boolean, allergies?: string) => {
+    await page.goto(`/${asking.slug}`)
+    await page.locator(`input[name="isAttending"][value="${attending}"]`).check()
+    if (allergies !== undefined) await page.locator('#allergies').fill(allergies)
+    await page.getByRole('button', { name: 'Änderungen speichern' }).click()
+  }
+  await change(false)
+  await expect.poll(async () => (await answerOf(asking.id))!.isAttending).toBe(false)
+  expect((await answerOf(asking.id))!.participant.allergies).toBe('Nüsse')
+
+  // Zugesagt und geleert (auch nur Leerzeichen): gelöscht
+  await change(true, '  ')
+  await expect.poll(async () => (await answerOf(asking.id))!.isAttending).toBe(true)
+  expect((await answerOf(asking.id))!.participant.allergies).toBeNull()
+  expect(await profileNow()).toEqual({ ...profile, allergies: null })
+})
+
+test('geleerte Allergien über den persönlichen Link, ohne Konto', async ({ page }) => {
+  const event = await createEvent(await createAccount('CREATOR'), { formConfig: JSON.stringify({ askEmail: false, askPhone: false, askDiet: false, askAlcohol: false, askAllergies: true }) })
+  const { participant } = await createRsvp(event)
+  await prisma.participant.update({ where: { id: participant.id }, data: { allergies: 'Sellerie' } })
+  await page.goto(`/${event.slug}?token=${participant.editToken}`)
+  await expect(page.locator('#allergies')).toHaveValue('Sellerie')
+  await page.locator('#allergies').fill('')
+  await page.getByRole('button', { name: 'Änderungen speichern' }).click()
+  await expect.poll(async () => (await prisma.participant.findUniqueOrThrow({ where: { id: participant.id } })).allergies).toBeNull()
 })
