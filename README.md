@@ -765,9 +765,15 @@ für das Tool [Konto](https://github.com/druXter/konto) (Idee N20). **Alles opti
 * **Übersicht** (`POST /api/suite/overview`, `app/lib/account-overview.ts`): Das andere Tool fragt mit signierter Anfrage
   nach den kommenden Terminen einer Kennung (Titel, Reihe, Datum, Antwort, offene Antworten als Aufgabe, Knöpfe zu
   Zeitplan, Schichten usw.). Die Links gehen über `/api/suite/login?mode=participant…` und melden dabei an.
+* **Antworten** (`POST /api/suite/answer`, `app/lib/account-answer.ts`, suite-kit v0.25.0): Darüber beantwortet man Termine in
+  der Android-App von Konto. rsvp-app beschreibt das Formular als Daten (dieselben Fragen wie auf der Seite, mit den
+  bisherigen Angaben) und speichert die Antwort über dieselbe Logik wie die Seite (`performRsvpSubmission`): Frist, Warteliste,
+  Tickets und Mails gelten also genauso. Beantworten lässt sich nur, was die Person unter „Mein Konto“ sieht. Im
+  Einladungsmodus geht es nicht, dort antwortet ein Haushalt über seinen Link. **Neue Fragen im Formular auch in
+  `account-answer.ts` ergänzen**, sonst fehlen sie in der App.
 * **Rücksprung ohne `state`:** Lädt ein Browser den Rücksprung doppelt, landet eine schon angemeldete Person ohne
   Fehlermeldung bei „Mein Konto“. Eine neue Sitzung entsteht dabei nie. Das Log nennt, was genau fehlte.
-* Getestet in `tests/e2e/konto.spec.ts` gegen eine dritte Instanz und ein Test-Doppel (`tests/e2e/konto-server.ts`).
+* Getestet in `tests/e2e/konto.spec.ts` und `tests/e2e/konto-answer.spec.ts` gegen eine dritte Instanz und ein Test-Doppel (`tests/e2e/konto-server.ts`).
 
 ## 🔎 Auskunft und Löschung zu einer Adresse
 

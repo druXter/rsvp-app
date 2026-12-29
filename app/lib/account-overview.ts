@@ -1,6 +1,8 @@
 // app/lib/account-overview.ts
 import { MAX_OVERVIEW_ITEMS, MAX_OVERVIEW_LINKS, OVERVIEW_LIMITS, type OverviewItem } from 'suite-kit'
+import { canAnswerByAccount } from './account-answer'
 import { answerState, loadAccountEvents, type AnswerState } from './account-events'
+import { accountLink, eventPath } from './account-link'
 import { accountToolLinks } from './account-tools'
 import { DATE_PENDING_TEXT, isArchived } from './event-date'
 import { prisma } from './prisma'
@@ -9,9 +11,8 @@ import { savableByEmail } from './save-answer'
 
 /**
  * Die Termine eines Teilnehmendenkontos für die Übersicht im Tool "Konto" (/api/suite/overview): Titel, Reihe, Beginn,
- * eigene Antwort und die Knöpfe der verknüpften Tools - keine anderen Personen, keine Angaben aus dem Formular. Jeder
- * Link führt über die Anmeldung mit diesem Konto (`mode=participant`): Die Person ist dort angemeldet, hier vielleicht
- * nicht (mehr).
+ * eigene Antwort und die Knöpfe der verknüpften Tools - keine anderen Personen, keine Angaben aus dem Formular. Links:
+ * siehe app/lib/account-link.ts.
  */
 
 const BADGE: Record<AnswerState, { badge?: string; tone?: OverviewItem['tone'] }> = {
@@ -26,7 +27,7 @@ const BADGE: Record<AnswerState, { badge?: string; tone?: OverviewItem['tone'] }
 export async function accountOverview(guestUserId: string, input: { origin: string; issuer: string; now?: Date }): Promise<OverviewItem[]> {
   const now = input.now ?? new Date()
   const { memberships, participantBySeriesId, rsvpByEvent, participantByEvent, otherEvents } = await loadAccountEvents(guestUserId)
-  const open = (path: string) => `${input.origin}/api/suite/login?${new URLSearchParams({ mode: 'participant', idp: input.issuer, next: path })}`
+  const open = (path: string) => accountLink(input, path)
 
   const entries = [
     ...memberships.flatMap(({ series }) => {
@@ -53,7 +54,7 @@ export async function accountOverview(guestUserId: string, input: { origin: stri
     })
   }
   for (const { event, participant, rsvp } of entries) {
-    const url = open(event.series ? `/reihe/${event.series.slug}/${event.slug}` : `/${event.slug}`)
+    const url = open(eventPath(event))
     // Konto verwirft Einträge mit zu langem Link - dann soll er auch keinen der höchstens 20 Plätze belegen.
     if (url.length > OVERVIEW_LIMITS.url) continue
     const state = answerState(rsvp)
@@ -70,7 +71,9 @@ export async function accountOverview(guestUserId: string, input: { origin: stri
       ...(detail ? { detail } : {}),
       ...(event.datePending ? {} : { at: event.date.toISOString() }),
       ...(todo ? { todo } : BADGE[state]),
-      ...(links.length > 0 ? { links } : {})
+      ...(links.length > 0 ? { links } : {}),
+      // Antworten geht auch direkt aus der App (app/lib/account-answer.ts)
+      ...(canAnswerByAccount(event, now) ? { answer: event.id } : {})
     })
     if (items.length === MAX_OVERVIEW_ITEMS) break
   }

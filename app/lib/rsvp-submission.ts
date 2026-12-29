@@ -390,7 +390,8 @@ export async function performRsvpSubmission(
       email: finalEmail,
       phone: phone ?? existingParticipant?.phone ?? null,
       dietaryOption: dietaryOption ?? existingParticipant?.dietaryOption ?? null,
-      allergies: allergies ?? existingParticipant?.allergies ?? null,
+      // '' = gezeigt und geleert (app/lib/account-answer.ts): löschen. null = nicht angegeben: bisherige behalten.
+      allergies: allergies === '' ? null : allergies ?? existingParticipant?.allergies ?? null,
     }
 
     if (existingParticipant) {

@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import { createHash } from 'node:crypto'
-import { buildAuthorizeResponseUrl, buildDiscoveryDocument, issueLoginAssertion, issueOverviewRequest, issueParticipantAssertion, loadSigner, parseAuthorizeRequest } from 'suite-kit'
+import { buildAuthorizeResponseUrl, buildDiscoveryDocument, issueAnswerRequest, issueLoginAssertion, issueOverviewRequest, issueParticipantAssertion, loadSigner, parseAuthorizeRequest, type AnswerRequest } from 'suite-kit'
 import { KONTO_BASE_URL, KONTO_ISSUER } from '../../playwright.config'
 
 // Test-Doppel für das Tool "Konto" als ANBIETER von Teilnehmendenkonten: Discovery und Authorize mit einer von den Tests
@@ -27,6 +27,11 @@ export const lastRedirectToApp = () => lastRedirect
 /** Anfrage "Übersicht für Teilnehmende", wie Konto sie an rsvp-app schickt. */
 export function overviewRequest(subject: string, input: { audience?: string; issuer?: string } = {}): string {
   return issueOverviewRequest(signer, { issuer: input.issuer ?? KONTO_ISSUER, audience: input.audience ?? KONTO_BASE_URL, subject })
+}
+
+/** Anfrage "Antworten für Teilnehmende": Formular holen oder Antwort abschicken. */
+export function answerRequest(subject: string, input: AnswerRequest, over: { audience?: string; issuer?: string } = {}): string {
+  return issueAnswerRequest(signer, { issuer: KONTO_ISSUER, audience: KONTO_BASE_URL, ...over, subject, ...input })
 }
 
 export async function startKonto(): Promise<Server[]> {

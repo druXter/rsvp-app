@@ -1,10 +1,11 @@
 // app/api/suite/overview/route.ts
 import { NextResponse } from 'next/server'
-import { buildOverviewResponse, fetchDiscovery, verifyOverviewRequest, type OverviewClaims } from 'suite-kit'
+import { buildOverviewResponse, verifyOverviewRequest } from 'suite-kit'
 import { readLimitedText } from 'suite-kit/web'
 import { accountOverview } from '../../../lib/account-overview'
+import { verifyAccountRequest } from '../../../lib/account-request'
 import { prisma } from '../../../lib/prisma'
-import { participantIdps, selfOrigin } from '../../../lib/suite'
+import { selfOrigin } from '../../../lib/suite'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,21 +21,7 @@ export async function POST(request: Request) {
   const origin = selfOrigin()
   const body = await readLimitedText(request, 5_000)
   if (!origin || body === null) return NextResponse.json({ error: 'invalid' }, { status: 400, headers: NO_STORE })
-
-  let claims: OverviewClaims | null = null
-  for (const idp of participantIdps()) {
-    let discovery = await fetchDiscovery(idp.issuer)
-    if (!discovery) continue
-    let result = verifyOverviewRequest(body, { issuer: idp.issuer, audience: origin, keys: discovery.keys })
-    if (!result.ok && result.reason === 'unknown-key') {
-      discovery = await fetchDiscovery(idp.issuer, { force: true })
-      if (discovery) result = verifyOverviewRequest(body, { issuer: idp.issuer, audience: origin, keys: discovery.keys })
-    }
-    if (result.ok) {
-      claims = result.claims
-      break
-    }
-  }
+  const claims = await verifyAccountRequest(body, verifyOverviewRequest)
   if (!claims) return NextResponse.json({ error: 'invalid request' }, { status: 401, headers: NO_STORE })
 
   const identity = await prisma.guestIdentity.findUnique({
