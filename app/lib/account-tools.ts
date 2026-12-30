@@ -3,6 +3,7 @@ import type { StoredToolLink } from './linked-tools'
 import { isConfirmedRsvp } from './linked-tools'
 import { infoPageLinkOf } from './infopage'
 import { photoLinkVisible } from './photo-link'
+import type { OpenPoll } from './poll-status'
 import { isSeatingConfirmed, seatingLinkOf } from './seating'
 import { tickerLinkOf } from './ticker'
 import { isTimelineConfirmed, timelineLinkOf } from './timeline'
@@ -21,10 +22,12 @@ type EventForTools = {
 }
 type RsvpForTools = { isAttending: boolean; isOnWaitlist: boolean; wichtelnOptOut: boolean; amountCents: number | null; paidAt: Date | null }
 
-export function accountToolLinks(event: EventForTools, rsvp: RsvpForTools | null | undefined, participant: { isVerified: boolean }, now = new Date()): AccountToolLink[] {
+export function accountToolLinks(event: EventForTools, rsvp: RsvpForTools | null | undefined, participant: { isVerified: boolean }, now = new Date(), poll?: Pick<OpenPoll, 'label' | 'href'>): AccountToolLink[] {
   if (!rsvp) return []
   const verify = event.series ? event.series.requireVerification : event.requireVerification
   const links: AccountToolLink[] = []
+  // Läuft eine Abstimmung zum Termin (app/lib/poll-status.ts), steht sie vorn: Sie hat als Einziges ein Ende
+  if (poll) links.push({ key: 'poll', label: poll.label, href: poll.href })
   const jump = (key: string, label: string) => links.push({ key, label, href: `/api/${key}-link/${event.id}` })
   if (timelineLinkOf(event) && isTimelineConfirmed(rsvp, participant, verify)) jump('timeline', '🕒 Zeitplan')
   if (seatingLinkOf(event) && isSeatingConfirmed(rsvp, participant, verify, event.seatingRequiresPayment)) jump('seating', '💺 Sitzplatz')

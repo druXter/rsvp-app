@@ -6,14 +6,15 @@ import { answerState, loadAccountEvents, type AnswerState } from './account-even
 import { accountLink, eventPath } from './account-link'
 import { accountToolLinks } from './account-tools'
 import { DATE_PENDING_TEXT, isArchived } from './event-date'
+import { loadOpenPolls, pollDeadlineText } from './poll-status'
 import { prisma } from './prisma'
 import { deadlinePassed, formatDeadline } from './rsvp-deadline'
 import { savableByEmail } from './save-answer'
 
 /**
  * Die Termine eines Teilnehmendenkontos für die Übersicht im Tool "Konto" (/api/suite/overview): Titel, Reihe, Beginn,
- * eigene Antwort und die Knöpfe der verknüpften Tools - keine anderen Personen, keine Angaben aus dem Formular. Links:
- * siehe app/lib/account-link.ts. Mit `details` (Terminseite der App) kommen Ort, eigene Angaben und Einlass-Code dazu, siehe
+ * eigene Antwort und die Knöpfe der verknüpften Tools, dazu offene Abstimmungen als eigene Aufgabe (app/lib/poll-status.ts) -
+ * keine anderen Personen, keine Angaben aus dem Formular. Links: siehe app/lib/account-link.ts. Mit `details` (Terminseite der App) kommen Ort, eigene Angaben und Einlass-Code dazu, siehe
  * app/lib/account-details.ts.
  */
 
@@ -55,6 +56,14 @@ export async function accountOverview(guestUserId: string, input: { origin: stri
       todo: true
     })
   }
+  // Noch nicht abgestimmt: eine eigene Aufgabe, solange der Termin bevorsteht. Ohne `at`, denn das Ende der Abstimmung ist
+  // kein Termin - es stünde sonst unter „Als Nächstes“ und im Kalender-Abo.
+  const polls = guestUser ? await loadOpenPolls(entries, guestUser) : new Map<string, never>()
+  for (const { event } of entries) {
+    const poll = polls.get(event.id)
+    if (poll?.voted !== false || !(event.datePending || event.date > now)) continue
+    items.push({ title: `${poll.label} – ${event.title}`, url: open(poll.href), detail: pollDeadlineText(poll.closesAt), todo: true })
+  }
   const rsvpIds = input.details ? entries.flatMap(({ rsvp }) => (rsvp ? [rsvp.id] : [])) : []
   const detailed = new Map((rsvpIds.length === 0 ? [] : await prisma.rsvp.findMany({
     where: { id: { in: rsvpIds } }, include: { persons: true, ticketCategory: { select: { label: true } } }
@@ -69,7 +78,7 @@ export async function accountOverview(guestUserId: string, input: { origin: stri
     const detail = [event.series?.title, event.datePending && DATE_PENDING_TEXT, deadline && `Antwort bis ${deadline}`].filter(Boolean).join(' · ')
     // Nur Sprünge über rsvp-app selbst: Live-Ticker und Fotos liegen auf fremden Adressen, die Konto verwirft.
     const links = participant
-      ? accountToolLinks(event, rsvp, participant, now).filter(link => link.href.startsWith('/')).slice(0, MAX_OVERVIEW_LINKS).map(link => ({ label: link.label, url: open(link.href) }))
+      ? accountToolLinks(event, rsvp, participant, now, polls.get(event.id)).filter(link => link.href.startsWith('/')).slice(0, MAX_OVERVIEW_LINKS).map(link => ({ label: link.label, url: open(link.href) }))
       : []
     items.push({
       title: event.title,
@@ -82,7 +91,7 @@ export async function accountOverview(guestUserId: string, input: { origin: stri
       ...(canAnswerByAccount(event, now) ? { answer: event.id } : {}),
       ...(input.details ? { more: accountDetails(event, participant, rsvp && detailed.get(rsvp.id)) } : {})
     })
-    if (items.length === MAX_OVERVIEW_ITEMS) break
+    if (items.length >= MAX_OVERVIEW_ITEMS) break
   }
   return items
 }

@@ -441,6 +441,14 @@ export default function DatenschutzPage() {
             ohne jede Übermittlung personenbezogener Daten zur Abstimmung.
           </p>
           <p className="mt-2">
+            Damit &quot;Mein Konto&quot; (hier und im Tool Konto samt App) offene Abstimmungen zeigen kann, fragen wir beim
+            Öffnen der Übersicht die von uns betriebene Abstimmungs-Anwendung, ob die Abstimmung zu einem Termin, dem du
+            zugesagt hast, noch läuft und ob du schon abgestimmt hast. Bei Terminen einer Reihe übermitteln wir dafür{' '}
+            <strong>deine bestätigte E-Mail-Adresse</strong> und die Kennungen von Termin und Abstimmung. Zurück kommt nur,
+            ob sie offen ist, wann sie endet und ob von dir eine Stimme vorliegt - nicht, wofür du gestimmt hast. Wir
+            speichern die Antwort nicht. An andere Abstimmungs-Seiten geht diese Anfrage nie.
+          </p>
+          <p className="mt-2">
             Beim Speichern des Abstimmungs-Links melden wir der Abstimmungs-Anwendung Kennung und Titel des Termins sowie
             die Konto-Kennung der Person, der der Termin gehört (und ihre Konto-Kennung dort, wenn die Konten verknüpft
             sind) - damit deren Verwaltung bestätigen kann, dass der Termin zu ihrer Abstimmung gehört. Angaben zu Gästen

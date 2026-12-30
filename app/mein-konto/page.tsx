@@ -9,6 +9,7 @@ import { buttonClass, inputClass, Notice, type NoticeTone } from '../ui/kit'
 import AccountPushToggle from './account-push-toggle'
 import { accountToolLinks, type AccountToolLink } from '../lib/account-tools'
 import { answerState, loadAccountEvents, type AnswerState } from '../lib/account-events'
+import { loadOpenPolls } from '../lib/poll-status'
 import { savableByEmail, type SavableAnswer, type SaveResult } from '../lib/save-answer'
 import { Suspense } from 'react'
 import { loadToolOverviews } from '../lib/tool-overview'
@@ -37,6 +38,12 @@ export default async function MeinKontoPage({ searchParams }: { searchParams: Pr
   const user = await getCurrentUser()
 
   const { memberships, participantBySeriesId, rsvpByEvent, participantByEvent, inviteByEvent, otherEvents } = await loadAccountEvents(guestUser.id)
+  const polls = await loadOpenPolls([
+    ...memberships.flatMap(({ series }) => series.events.filter(event => !isArchived(event)).map(event => ({
+      event: { ...event, series }, rsvp: participantBySeriesId.get(series.id)?.rsvps.find(r => r.eventId === event.id)
+    }))),
+    ...otherEvents.map(event => ({ event, rsvp: rsvpByEvent.get(event.id) }))
+  ], guestUser)
 
   const { answer } = await searchParams
   const saveResult = typeof answer === 'string' && Object.hasOwn(SAVE_RESULTS, answer) ? SAVE_RESULTS[answer as SaveResult] : null
@@ -85,7 +92,7 @@ export default async function MeinKontoPage({ searchParams }: { searchParams: Pr
               {otherEvents.map(event => {
                 const inviteId = inviteByEvent.get(event.id)
                 const participant = participantByEvent.get(event.id)
-                const tools = participant ? accountToolLinks(event, rsvpByEvent.get(event.id), participant) : []
+                const tools = participant ? accountToolLinks(event, rsvpByEvent.get(event.id), participant, undefined, polls.get(event.id)) : []
                 return (
                   <div key={event.id} className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -137,7 +144,7 @@ export default async function MeinKontoPage({ searchParams }: { searchParams: Pr
                     {events.map(event => {
                       const rsvp = rsvpByEventId.get(event.id)
                       const formattedDate = formatEventDate(event, 'short')
-                      const tools = participant ? accountToolLinks({ ...event, series: m.series }, rsvp, participant) : []
+                      const tools = participant ? accountToolLinks({ ...event, series: m.series }, rsvp, participant, undefined, polls.get(event.id)) : []
 
                       return (
                         <div key={event.id} className="space-y-1">

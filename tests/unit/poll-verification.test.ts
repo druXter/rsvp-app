@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  extractPollId, signPollVerificationToken, signRsvpWebhookPayload, verifyPollDateMessage, verifyResultWebhookPayload
+  extractPollId, signPollStatusRequest, signPollVerificationToken, signRsvpWebhookPayload, verifyPollDateMessage, verifyResultWebhookPayload
 } from '../../app/lib/poll-verification'
 
 // Kopplung mit dem Abstimmungstool im Format der Suite (suite-kit signLinkMessage):
@@ -55,6 +55,20 @@ describe('feste Prüfnachrichten (gleich im Unit-Test des Abstimmungstools, test
     expect(signPollVerificationToken('anna@example.test', `${VOTE}/poll-1`, 'event-1', true)).toBe(
       'eyJ0eXAiOiJwb2xsLWFjY2VzcyIsImF1ZCI6Imh0dHBzOi8vdm90ZS5leGFtcGxlLnRlc3QiLCJlbWFpbCI6ImFubmFAZXhhbXBsZS50ZXN0IiwicG9sbElkIjoicG9sbC0xIiwiZXZlbnRJZCI6ImV2ZW50LTEiLCJhdHRlbmRpbmciOnRydWUsImlhdCI6MTc5MjgzNjAwMCwiZXhwIjoxNzkyODM2NjAwfQ.LgJ0nMk8odwSX_E0uZPObZIz_qVh6ynWH8HN5-Hayv4'
     )
+  })
+})
+
+describe('signPollStatusRequest (Stand für „Mein Konto“)', () => {
+  it('feste Prüfnachricht (gleich im Unit-Test des Abstimmungstools), 60 Sekunden gültig', () => {
+    vi.useFakeTimers({ now: new Date('2026-10-24T10:00:00Z') })
+    expect(signPollStatusRequest(`${VOTE}/poll-1`, 'event-1', 'anna@example.test')).toBe('eyJ0eXAiOiJwb2xsLXN0YXR1cyIsImF1ZCI6Imh0dHBzOi8vdm90ZS5leGFtcGxlLnRlc3QiLCJlbWFpbCI6ImFubmFAZXhhbXBsZS50ZXN0IiwicG9sbElkIjoicG9sbC0xIiwiZXZlbnRJZCI6ImV2ZW50LTEiLCJpYXQiOjE3OTI4MzYwMDAsImV4cCI6MTc5MjgzNjA2MH0.58l_i0tTADquG29llylhDCtx2kiMhJ7MTvbfdgaB4x0')
+  })
+  it('nie an einen anderen Host, nie ohne Abstimmung oder Secret', () => {
+    expect(signPollStatusRequest('https://abstimmung.example/poll-1', 'event-1', 'anna@example.test')).toBeNull()
+    expect(signPollStatusRequest(VOTE, 'event-1', null)).toBeNull()
+    expect(signPollStatusRequest('kein link', 'event-1', null)).toBeNull()
+    vi.stubEnv('POLL_VERIFICATION_SECRET', '')
+    expect(signPollStatusRequest(`${VOTE}/poll-1`, 'event-1', null)).toBeNull()
   })
 })
 

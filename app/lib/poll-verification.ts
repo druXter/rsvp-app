@@ -97,6 +97,18 @@ export function signPollVerificationToken(email: string, pollUrl: string, eventI
 }
 
 /**
+ * Fragt das Abstimmungstool, ob eine Abstimmung noch offen ist und ob diese Person schon abgestimmt hat (`poll-status`,
+ * app/lib/poll-status.ts). `email` null: Wir können für die Person nicht einstehen - die Antwort nennt dann höchstens, ob
+ * eine für alle offene Abstimmung läuft. Nur für Links auf das eingerichtete Abstimmungstool, sonst null.
+ */
+export function signPollStatusRequest(pollUrl: string, eventId: string, email: string | null): string | null {
+  const pollId = extractPollId(pollUrl)
+  const audience = pollToolOrigin()
+  if (!pollId || !audience || new URL(pollUrl).origin !== audience) return null
+  return signForPollTool('poll-status', { email, pollId, eventId }, { audience, ttlSeconds: 60 })
+}
+
+/**
  * Signiert die Server-zu-Server-Meldung "diese verifizierte Person hat gerade ihre
  * Zu-/Absage für dieses Event geändert" an abstimmungstool (Gegenstück zu dessen
  * `verifyRsvpWebhookPayload`) - anders als der Klick-Token oben wird das aktiv aus
