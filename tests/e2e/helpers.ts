@@ -134,7 +134,7 @@ export async function linkTool(event: Event, type: string, url: string) {
 /** Legt direkt in der Datenbank eine Antwort samt Participant an (wie nach einem abgeschickten Formular). */
 export async function createRsvp(
   event: Event,
-  options: { isAttending?: boolean; isOnWaitlist?: boolean; guestUserId?: string; participantId?: string; name?: string } = {}
+  options: { isAttending?: boolean; isOnWaitlist?: boolean; guestUserId?: string; participantId?: string; name?: string; isMaybe?: boolean; bringingItem?: string; declineReason?: string } = {}
 ) {
   const participant = options.participantId
     ? await prisma.participant.findUniqueOrThrow({ where: { id: options.participantId } })
@@ -146,7 +146,10 @@ export async function createRsvp(
       eventId: event.id,
       participantId: participant.id,
       isAttending: options.isAttending ?? true,
-      isOnWaitlist: options.isOnWaitlist ?? false
+      isOnWaitlist: options.isOnWaitlist ?? false,
+      isMaybe: options.isMaybe ?? false,
+      bringingItem: options.bringingItem ?? null,
+      declineReason: options.declineReason ?? null
     }
   })
   return { participant, rsvp }

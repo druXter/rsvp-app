@@ -214,7 +214,7 @@ export default function EventSettingsForm({ event, userId, open = 'grunddaten', 
             hint="Eine Zusage gilt erst, wenn der Gast den Link in einer Mail anklickt. Braucht die E-Mail-Abfrage." />
           <RuleNote name="requireVerification" indent />
           <Check name="isGuestListVisible" defaultChecked={event.isGuestListVisible} label="Gästeliste für Gäste sichtbar"
-            hint="Zeigt, wer kommt und was mitgebracht wird (ohne Kontaktdaten und Allergien)." />
+            hint="Zeigt, wer kommt, wer absagt (mit Grund) und was mitgebracht wird, ohne Kontaktdaten und Allergien." />
           {event.requireGuestUser && <p className="text-sm text-gray-600 dark:text-gray-400">🔒 Nur mit Teilnehmendenkonto - beim Anlegen festgelegt, hier nicht änderbar.</p>}
         </SettingsSection>
       )}

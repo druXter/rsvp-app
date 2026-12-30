@@ -1,12 +1,14 @@
 // app/lib/account-answer.ts
 import type { Event, EventSeries, GuestUser, Participant, Rsvp } from '@prisma/client'
 import { ANSWER_LIMITS, checkAnswer, type AnswerField, type AnswerForm, type AnswerOption, type AnswerResult, type AnswerRow, type AnswerSimpleField, type AnswerValues } from 'suite-kit'
-import { loadAccountEvents } from './account-events'
+import { findAccountEvent } from './account-events'
 import { accountLink, eventPath } from './account-link'
 import { findAccountParticipant } from './account-participant'
 import { bringSlotsForForm } from './bring-list'
 import { customQuestionsOf, storedCustomAnswers } from './custom-answers'
 import { DATE_PENDING_TEXT } from './event-date'
+import { isGuestListVisible } from './guest-list'
+import { guestListNotice, REASON_NOTICE } from './guest-list-notice'
 import { guestPersons } from './guest-persons'
 import type { StoredToolLink } from './linked-tools'
 import { formatMaybeTime, maybeForForm } from './maybe'
@@ -43,9 +45,7 @@ export function canAnswerByAccount(event: AnswerableEvent, now = new Date()): bo
  * beantworten kann. Damit ist auch der Zugang geprüft - eine PIN braucht es wie in der Client-API nicht noch einmal.
  */
 export async function loadAnswerable(guestUser: GuestUser, eventId: string): Promise<Answerable | null> {
-  const { memberships, otherEvents } = await loadAccountEvents(guestUser.id)
-  const event: AccountEvent | undefined = memberships.flatMap(({ series }) => series.events.map(e => ({ ...e, series }))).find(e => e.id === eventId)
-    ?? otherEvents.find(e => e.id === eventId)
+  const event: AccountEvent | null = await findAccountEvent(guestUser.id, eventId)
   if (!event || !canAnswerByAccount(event)) return null
   const participant = await findAccountParticipant(guestUser, event)
   const rsvp = participant ? await prisma.rsvp.findUnique({ where: { eventId_participantId: { eventId, participantId: participant.id } } }) : null
@@ -83,7 +83,7 @@ export async function answerForm({ guestUser, event, participant, rsvp }: Answer
   const maybe = maybeForForm({ ...event, series: event.series }, rsvp)
   const shiftManaged = !!rsvp?.shiftHelperId && rsvp.isAttending
   const categoryLocked = (!!rsvp?.paidAt && !!rsvp.ticketCategoryId) || shiftManaged
-  const guestList = event.series ? event.series.isGuestListVisible : event.isGuestListVisible
+  const guestList = isGuestListVisible(event)
   const deadline = formatDeadline(event.rsvpDeadline)
   // Ein "Vielleicht", das nicht mehr geht, startet ohne Auswahl: Jetzt ist die Entscheidung fällig.
   const answer = !rsvp ? undefined : rsvp.isMaybe ? (maybe ? 'maybe' : undefined) : rsvp.isAttending ? 'yes' : 'no'
@@ -93,9 +93,7 @@ export async function answerForm({ guestUser, event, participant, rsvp }: Answer
   const dietOptions = options(DIET_OPTIONS)
   const knownDiet = (value: string | null) => (DIET_OPTIONS.some(([v]) => v === value) ? { value: value! } : {})
 
-  if (guestList) {
-    info('guestlist', `Für diesen Termin ist eine öffentliche Gästeliste aktiv: Dein Name${maxCompanions > 0 ? ' und die Namen deiner Begleitungen sind' : ' ist'} für andere Gäste sichtbar, sobald du zusagst${maybe ? ' oder „vielleicht“ angibst' : ''}.`)
-  }
+  if (guestList) info('guestlist', guestListNotice(maxCompanions))
   if (shiftManaged) info('shifts', 'Du bist über deine Schichten dabei. Absagen geht nur dort, deine übrigen Angaben kannst du hier ändern.')
   if (rsvp?.isMaybe && !maybe) info('decide', 'Du hast mit „vielleicht“ geantwortet. Jetzt ist es Zeit, dich zu entscheiden: Bitte sag zu oder ab.')
   fields.push({
@@ -170,7 +168,7 @@ export async function answerForm({ guestUser, event, participant, rsvp }: Answer
   }
   const NO = { field: 'answer', in: ['no'] }
   if (rsvp?.paidAt && !rsvp.refundedAt) info('paid', 'Du hast bereits bezahlt. Wenn du absagst, klärt die Veranstaltung die Erstattung mit dir.', NO)
-  fields.push({ id: 'reason', type: 'text', multiline: true, label: 'Warum klappt es leider nicht?', maxLength: RSVP_LIMITS.text, value: rsvp?.declineReason ?? '', when: NO })
+  fields.push({ id: 'reason', type: 'text', multiline: true, label: 'Warum klappt es leider nicht?', maxLength: RSVP_LIMITS.text, value: rsvp?.declineReason ?? '', when: NO, ...(guestList ? { hint: REASON_NOTICE } : {}) })
 
   const detail = [event.series?.title, event.datePending && DATE_PENDING_TEXT, event.location, deadline && `Antwort bis ${deadline}`].filter(Boolean).join(' · ')
   return {

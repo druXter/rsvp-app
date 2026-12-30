@@ -16,6 +16,7 @@ import { formatEuro } from '../lib/payment-state'
 import type { PaymentInfo } from '../lib/payment'
 import PaymentBox from '../ui/payment-box'
 import CompanionFields from '../ui/companion-fields'
+import { guestListNotice, REASON_NOTICE } from '../lib/guest-list-notice'
 import type { CompanionInput } from '../lib/persons'
 import type { MenuCourseForForm, MenuSelection } from '../lib/menu'
 import MenuSelects from '../ui/menu-selects'
@@ -328,7 +329,7 @@ export default function RsvpForm({
 
       {isGuestListVisible && (
         <p className="text-xs bg-blue-50 text-blue-800 p-3 rounded border border-blue-100 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
-          ℹ️ Für dieses Event ist eine öffentliche Gästeliste aktiv: Dein Name{maxCompanions > 0 ? ' und die Namen deiner Begleitungen' : ''} (nicht deine E-Mail, Telefonnummer oder Allergien) {maxCompanions > 0 ? 'sind' : 'ist'} für andere Gäste sichtbar, sobald du zusagst{maybe ? ' oder „vielleicht“ angibst' : ''}.
+          ℹ️ {guestListNotice(maxCompanions)}
         </p>
       )}
 
@@ -589,7 +590,8 @@ export default function RsvpForm({
           )}
           <div>
             <label htmlFor="declineReason" className="block text-sm font-medium mb-1">Warum klappt es leider nicht? (Optional)</label>
-            <textarea id="declineReason" name="declineReason" defaultValue={rsvp?.declineReason || ''} className={inputClass} rows={2} placeholder="z.B. Sind leider im Urlaub..."></textarea>
+            <textarea id="declineReason" name="declineReason" aria-describedby={isGuestListVisible ? 'declineReason-hint' : undefined} defaultValue={rsvp?.declineReason || ''} className={inputClass} rows={2} placeholder="z.B. Sind leider im Urlaub..."></textarea>
+            {isGuestListVisible && <p id="declineReason-hint" className="text-xs text-gray-600 dark:text-gray-400 mt-1">{REASON_NOTICE}</p>}
           </div>
         </div>
       )}

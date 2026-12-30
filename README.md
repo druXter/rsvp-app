@@ -11,7 +11,7 @@ Ein schlankes, anpassbares und leistungsstarkes Event-Management-System, gebaut 
 * **„Meine Links zuschicken“ (Idee Q17 der Suite):** Wer seine Mail nicht mehr findet, gibt auf der Startseite die eigene Adresse ein und bekommt eine Mail mit allen persönlichen Links zu aktuellen Terminen (je Reihe einer) und - falls vorhanden - dem Weg zu „Mein Konto“. Bisherige Links gelten weiter. Die Seite antwortet immer gleich, gesucht und verschickt wird erst nach der Antwort (`app/lib/my-links.ts`); Rechenaufgabe und Drosselung (20 pro IP, 3 pro Adresse und Stunde). Nicht dabei sind unbestätigte Adressen bei Terminen mit E-Mail-Bestätigung und noch nicht verschickte Einladungen.
 * **Verwaltungs-API (nur lesen, optional):** Verwaltungskonten erzeugen unter „Konto-Einstellungen“ API-Tokens (`rsvpv_…`, nur der SHA-256-Hash wird gespeichert, einmal angezeigt, widerrufbar) für eigene Programme, z.B. einen Bot. `GET /api/v1/verwaltung/me`, `GET /api/v1/verwaltung/termine` (ab vorgestern, `?alle=1` alle; Summen der Antworten und Menü-Gänge) und `GET /api/v1/verwaltung/termine/[id]/kueche` (Küchenübersicht: Wahl pro Gang gezählt, Personen mit Name, Menüwahl und Tisch). Der Token hat genau die Rechte, die das Konto in der Oberfläche hat (Admin-Rolle alles, sonst eigene und freigegebene Events/Reihen, bei jeder Anfrage neu geprüft); fremde Termine ergeben 404. Schreiben geht nicht, Essenswunsch und Allergien einzelner Personen gibt die API bewusst nicht heraus (nur die Zahl der Personen mit Allergien). Gast-Tokens (`rsvp_…`, `/api/v1/…`) und Verwaltungs-Tokens liegen in getrennten Tabellen und gelten nie für die jeweils andere API.
 * **Gruppen- & Vereins-Features:**
-  * **Transparente Gästeliste:** Optional zuschaltbare öffentliche Gästeliste, auf der Teilnehmer sehen können, wer zugesagt hat, wer Begleitungen mitbringt und wer welches Essen/Getränk beisteuert. Sensible Daten (E-Mail, Telefon) werden streng gefiltert. Die Client-API liefert bei sichtbarer Gästeliste je Termin nur die Summen (`responses: { yes, no, maybe, waitlist, persons }`, gezählt wie in der Verwaltung), nie Namen; ohne sichtbare Gästeliste `responses: null`.
+  * **Transparente Gästeliste:** Optional zuschaltbare öffentliche Gästeliste, auf der Teilnehmer sehen können, wer zugesagt oder abgesagt hat (mit Grund), wer Begleitungen mitbringt und wer welches Essen/Getränk beisteuert. Das Formular sagt das vor dem Absenden, auch am Feld für den Absagegrund. Eine Quelle für Seite und App: `app/lib/guest-list.ts`. Sensible Daten (E-Mail, Telefon) werden streng gefiltert. Die Client-API liefert bei sichtbarer Gästeliste je Termin nur die Summen (`responses: { yes, no, maybe, waitlist, persons }`, gezählt wie in der Verwaltung), nie Namen; ohne sichtbare Gästeliste `responses: null`.
   * **Event-PIN:** Schütze private Events mit einem Zugangscode vor unbefugten Aufrufen.
 * **Kapazitätsgrenzen & intelligente Warteliste:**
   * Optionale maximale Teilnehmerzahl pro Event festlegbar.
@@ -777,9 +777,12 @@ für das Tool [Konto](https://github.com/druXter/konto) (Idee N20). **Alles opti
   Tickets und Mails gelten also genauso. Beantworten lässt sich nur, was die Person unter „Mein Konto“ sieht. Im
   Einladungsmodus geht es nicht, dort antwortet ein Haushalt über seinen Link. **Neue Fragen im Formular auch in
   `account-answer.ts` ergänzen**, sonst fehlen sie in der App.
+* **Gästeliste** (`POST /api/suite/guests`, `app/lib/guest-list.ts`, suite-kit v0.28.0): Ist die Gästeliste sichtbar, zeigt die
+  Android-App auf der Terminseite, wer kommt und wer abgesagt hat, genau wie die Seite des Termins. Nur für Termine, die die Person
+  unter „Mein Konto“ sieht, und nicht im Einladungsmodus. Eine eigene Anfrage, damit fremde Namen nicht in der Übersicht stehen.
 * **Rücksprung ohne `state`:** Lädt ein Browser den Rücksprung doppelt, landet eine schon angemeldete Person ohne
   Fehlermeldung bei „Mein Konto“. Eine neue Sitzung entsteht dabei nie. Das Log nennt, was genau fehlte.
-* Getestet in `tests/e2e/konto.spec.ts` und `tests/e2e/konto-answer.spec.ts` gegen eine dritte Instanz und ein Test-Doppel (`tests/e2e/konto-server.ts`).
+* Getestet in `tests/e2e/konto.spec.ts`, `tests/e2e/konto-answer.spec.ts` und `tests/e2e/guest-list.spec.ts` gegen eine dritte Instanz und ein Test-Doppel (`tests/e2e/konto-server.ts`).
 
 ## 🔎 Auskunft und Löschung zu einer Adresse
 

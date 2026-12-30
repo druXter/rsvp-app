@@ -37,6 +37,13 @@ export async function loadAccountEvents(guestUserId: string) {
   return { memberships, participantBySeriesId, rsvpByEvent, participantByEvent, inviteByEvent, otherEvents }
 }
 
+/** Ein einzelner dieser Termine. null = Die Person sieht ihn dort nicht. */
+export async function findAccountEvent(guestUserId: string, eventId: string) {
+  const { memberships, otherEvents } = await loadAccountEvents(guestUserId)
+  return memberships.flatMap(({ series }) => series.events.map(event => ({ ...event, series }))).find(event => event.id === eventId)
+    ?? otherEvents.find(event => event.id === eventId) ?? null
+}
+
 export type AnswerState = 'open' | 'maybe' | 'declined' | 'waitlist' | 'attending'
 
 /** Antwortstatus eines Termins aus Sicht des Kontos. */

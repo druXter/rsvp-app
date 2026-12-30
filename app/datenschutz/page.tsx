@@ -191,7 +191,8 @@ export default function DatenschutzPage() {
             um sie dir anzuzeigen - keine Essenswünsche, Begleitpersonen oder Angaben anderer. Zeigst du die Termine in der <strong>App
             des anderen Tools</strong> an und hast du ihr das erlaubt, bekommt es auf Anfrage auch Ort, Ende und Beschreibung und zu deiner
             Zusage Ticket, offenen Betrag, Zahl der Begleitungen, Essenswunsch, was du mitbringst, deinen Sitzplatz und deinen
-            Einlass-Code - nie Allergien, Namen von Begleitpersonen oder Angaben anderer. <strong>Antwortest du in dieser App</strong>, schicken wir auf eine ebenso signierte Anfrage das Anmeldeformular des Termins mit
+            Einlass-Code - nie Allergien, Namen von Begleitpersonen oder Angaben anderer. Nur wenn die Veranstaltung ihre
+            Gästeliste für Gäste sichtbar geschaltet hat (Punkt 7), bekommt es auf eine eigene Anfrage auch diese Liste. <strong>Antwortest du in dieser App</strong>, schicken wir auf eine ebenso signierte Anfrage das Anmeldeformular des Termins mit
             deinen bisherigen Angaben (je nach Termin auch Telefonnummer, Essenswunsch, Allergien und Begleitpersonen) dorthin
             und speichern deine Antwort wie eine, die du hier abschickst. Rechtsgrundlage ist die
             Bereitstellung deines Kontos (Art. 6 Abs. 1 lit. b DSGVO). Die Verknüpfung kannst du unter
@@ -395,13 +396,15 @@ export default function DatenschutzPage() {
         <div>
           <h2 className="font-bold text-lg">7. Öffentliche Gästeliste</h2>
           <p className="mt-2">
-            Manche Veranstaltungen zeigen optional eine öffentliche Gästeliste, auf der andere Gäste sehen können, wer
-            zugesagt oder „vielleicht“ angegeben hat, wer eine Begleitung mitbringt und wer welches Mitbringsel beisteuert (auch die übernommenen
-            Einträge einer Mitbringliste). Ohne öffentliche Gästeliste sehen andere Gäste bei einer Mitbringliste nur,
-            wie viele Plätze eines Eintrags vergeben sind, nicht an wen. Dort wird
-            ausschließlich dein <strong>Name</strong> angezeigt - deine E-Mail-Adresse, Handynummer und Allergien
+            Manche Veranstaltungen zeigen optional eine öffentliche Gästeliste. Andere Gäste sehen dort von allen, die
+            geantwortet haben, <strong>Name und Antwort</strong> (zugesagt, „vielleicht“, Warteliste oder abgesagt), bei Zusagen
+            auch die Namen der Begleitungen und wer was mitbringt (auch die übernommenen Einträge einer Mitbringliste) und
+            bei <strong>Absagen den Grund</strong>, falls du einen angibst. Deine E-Mail-Adresse, Handynummer und Allergien
             werden dabei niemals veröffentlicht. Ist diese Funktion für eine Veranstaltung aktiv, weisen wir dich im
-            RSVP-Formular selbst noch einmal ausdrücklich darauf hin, bevor du deine Zusage absendest.
+            RSVP-Formular selbst noch einmal ausdrücklich darauf hin, bevor du deine Antwort absendest. Wer den Termin mit
+            seinem Konto in der Android-App des Tools Konto öffnet, sieht dort dieselbe Liste (Punkt 3); Konto und App speichern sie nicht.
+            Den Grund einer Absage oder andere Angaben kannst du jederzeit ändern oder leeren. Ohne öffentliche Gästeliste sehen andere Gäste bei einer
+            Mitbringliste nur, wie viele Plätze eines Eintrags vergeben sind, nicht an wen.
           </p>
         </div>
 

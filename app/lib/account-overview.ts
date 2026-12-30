@@ -6,6 +6,7 @@ import { answerState, loadAccountEvents, type AnswerState } from './account-even
 import { accountLink, eventPath } from './account-link'
 import { accountToolLinks } from './account-tools'
 import { DATE_PENDING_TEXT, isArchived } from './event-date'
+import { showsGuestsToAccount } from './guest-list'
 import { loadOpenPolls, pollDeadlineText } from './poll-status'
 import { prisma } from './prisma'
 import { deadlinePassed, formatDeadline } from './rsvp-deadline'
@@ -89,6 +90,8 @@ export async function accountOverview(guestUserId: string, input: { origin: stri
       ...(links.length > 0 ? { links } : {}),
       // Antworten geht auch direkt aus der App (app/lib/account-answer.ts)
       ...(canAnswerByAccount(event, now) ? { answer: event.id } : {}),
+      // Sichtbare Gästeliste, auf eigene Anfrage (/api/suite/guests)
+      ...(showsGuestsToAccount(event) ? { guests: event.id } : {}),
       ...(input.details ? { more: accountDetails(event, participant, rsvp && detailed.get(rsvp.id)) } : {})
     })
     if (items.length >= MAX_OVERVIEW_ITEMS) break

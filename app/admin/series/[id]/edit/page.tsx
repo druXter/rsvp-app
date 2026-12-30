@@ -131,7 +131,7 @@ export default async function EditEventSeriesPage({
           <ThemeSection color="indigo" title="Gruppen- & Vereins-Features (gelten für alle Termine der Reihe)">
             <label className="flex items-center gap-2 cursor-pointer mb-3">
               <input type="checkbox" name="isGuestListVisible" defaultChecked={series.isGuestListVisible} className={`w-4 h-4 ${themeClasses('indigo').accent}`} />
-              <span className={`text-sm font-medium ${themeClasses('indigo').heading}`}>Transparente Gästeliste (Zeigt Wer kommt & Mitbringsel)</span>
+              <span className={`text-sm font-medium ${themeClasses('indigo').heading}`}>Gästeliste für Gäste sichtbar (zeigt, wer kommt oder absagt, samt Absagegrund und Mitbringsel)</span>
             </label>
 
             <div>

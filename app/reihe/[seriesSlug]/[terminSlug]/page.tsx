@@ -2,7 +2,6 @@
 import { hasPinCookie } from '../../../lib/pin'
 import { participantForForm, rsvpForForm } from '../../../lib/guest-form'
 import { DATE_PENDING_TEXT } from '../../../lib/event-date'
-import { Prisma } from '@prisma/client'
 import { prisma } from '../../../lib/prisma'
 import { participantForLink } from '../../../lib/edit-link'
 import { notFound } from 'next/navigation'
@@ -20,7 +19,7 @@ import FeedbackBanner from '../../../ui/feedback-banner'
 import { assemblyLinkVisible } from '../../../lib/assembly'
 import AssemblyBanner from '../../../ui/assembly-banner'
 import { feedbackLinkVisible } from '../../../lib/feedback-link'
-import { bringSlotsForForm, claimedLabels } from '../../../lib/bring-list'
+import { bringSlotsForForm } from '../../../lib/bring-list'
 import { getCurrentGuestUser } from '../../../lib/guest-auth'
 import { invitedGuestUser } from '../../../lib/guest-invites'
 import { findAccountParticipant } from '../../../lib/account-participant'
@@ -34,6 +33,8 @@ import { maybeForForm } from '../../../lib/maybe'
 import { deadlinePassed, formatDeadline } from '../../../lib/rsvp-deadline'
 import EventHeader from '../../../ui/event-header'
 import WishList from '../../../ui/wish-list'
+import GuestList from '../../../ui/guest-list'
+import { publicGuests } from '../../../lib/guest-list'
 import { wishesForGuest } from '../../../lib/wishlist-store'
 import { reconfirmForGuest } from '../../../lib/reconfirm'
 import { isConfirmedRsvp } from '../../../lib/linked-tools'
@@ -46,21 +47,6 @@ import { tickerLinkOf } from '../../../lib/ticker'
 import TickerBanner from '../../../ui/ticker-banner'
 import { linkClass } from '../../../ui/kit'
 
-
-type PublicRsvp = Prisma.RsvpGetPayload<{
-  select: {
-    id: true
-    isAttending: true
-    isMaybe: true
-    isOnWaitlist: true
-    persons: { select: { position: true, name: true, ageGroup: true, isAttending: true, isMaybe: true } }
-    bringingItem: true
-    declineReason: true
-    createdAt: true
-    participant: { select: { name: true } }
-    bringClaims: { select: { slot: { select: { label: true, position: true } } } }
-  }
-}>
 
 export default async function SeriesEventPage({
   params,
@@ -191,27 +177,7 @@ export default async function SeriesEventPage({
 
   const wishes = event.wishlist ? await wishesForGuest(event.id, participant && 'id' in participant ? participant.id : null) : []
 
-  // Öffentliche Gästeliste - EXTREM WICHTIG: Nur ungefährliche Felder abfragen!
-  let publicRsvps: PublicRsvp[] = []
-  if (series.isGuestListVisible) {
-    publicRsvps = await prisma.rsvp.findMany({
-      where: { eventId: event.id },
-      select: {
-        id: true,
-        isAttending: true,
-        isMaybe: true,
-        isOnWaitlist: true,
-        persons: { select: { position: true, name: true, ageGroup: true, isAttending: true, isMaybe: true }, orderBy: { position: 'asc' } },
-        bringingItem: true,
-        declineReason: true,
-        createdAt: true,
-        participant: { select: { name: true } },
-        bringClaims: { select: { slot: { select: { label: true, position: true } } } }
-        // E-MAIL, HANDYNUMMER, ALLERGIEN SIND HIER ABSICHTLICH NICHT DABEI!
-      },
-      orderBy: { createdAt: 'asc' }
-    })
-  }
+  const guests = series.isGuestListVisible ? await publicGuests(event) : null
 
   return (
     <main className="min-h-screen bg-gray-50 dark:bg-gray-900 py-10">
@@ -288,60 +254,7 @@ export default async function SeriesEventPage({
           </div>
         )}
 
-        {series.isGuestListVisible && (
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-100 dark:border-gray-700">
-            <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">Gästeliste</h3>
-
-            {publicRsvps.length === 0 ? (
-              <p className="text-gray-500 dark:text-gray-400 italic">Noch keine Rückmeldungen vorhanden.</p>
-            ) : (
-              <ul className="space-y-3">
-                {publicRsvps.map((guest) => (
-                  <li key={guest.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded border border-gray-100 dark:border-gray-700">
-                    <div>
-                      <span className="font-bold text-gray-800 dark:text-gray-100">{guest.participant.name}</span>
-                      {event.inviteOnly && guest.isAttending && (
-                        <span className="text-gray-500 dark:text-gray-400 text-sm ml-1">({guest.persons.filter(p => p.isAttending).map(p => p.name).join(', ')})</span>
-                      )}
-                      {event.inviteOnly && guest.persons.some(p => p.isMaybe) && (
-                        <span className="text-gray-500 dark:text-gray-400 text-sm ml-1">{guest.isAttending ? 'vielleicht auch' : ''} ({guest.persons.filter(p => p.isMaybe).map(p => p.name).join(', ')})</span>
-                      )}
-                      {!event.inviteOnly && guest.persons.length > 1 && guest.isAttending && (
-                        <span className="text-gray-500 dark:text-gray-400 text-sm ml-1">(+ {guest.persons.slice(1).map(p => p.name || 'Begleitung').join(', ')})</span>
-                      )}
-
-                      {guest.isAttending && (guest.bringingItem || guest.bringClaims.length > 0) && (
-                        <div className="text-sm text-blue-700 dark:text-blue-300 mt-1">
-                          🍕 Bringt mit: {[...claimedLabels(guest), ...(guest.bringingItem ? [guest.bringingItem] : [])].join(', ')}
-                        </div>
-                      )}
-
-                      {!guest.isAttending && !guest.isMaybe && guest.declineReason && (
-                        <div className="text-sm text-gray-500 dark:text-gray-400 mt-1 italic">
-                          &quot;{guest.declineReason}&quot;
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="mt-2 sm:mt-0">
-                      {guest.isAttending ? (
-                        guest.isOnWaitlist ? (
-                          <span className="bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200 text-xs px-2 py-1 rounded-full font-bold">Warteliste</span>
-                        ) : (
-                          <span className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 text-xs px-2 py-1 rounded-full font-bold">Dabei</span>
-                        )
-                      ) : guest.isMaybe ? (
-                        <span className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 text-xs px-2 py-1 rounded-full font-bold">Vielleicht</span>
-                      ) : (
-                        <span className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200 text-xs px-2 py-1 rounded-full font-bold">Abgesagt</span>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+        {guests && <GuestList guests={guests} />}
       </div>
     </main>
   )

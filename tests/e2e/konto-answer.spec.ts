@@ -94,7 +94,8 @@ test('alles, was das Web-Formular fragt: Profil, Menü, Begleitungen, Mitbringen
   expect(field(f, 'diet')!.value).toBe('Vegan')
   expect(field(f, 'allergies')!.value).toBe('Nüsse')
   expect(field(f, 'bring')!.options).toMatchObject([{ label: 'Salat' }, { label: 'Brot', disabled: true }])
-  expect(field(f, 'guestlist')!.label).toContain('öffentliche Gästeliste')
+  expect(field(f, 'guestlist')!.label).toContain('Gästeliste ist für andere Gäste sichtbar')
+  expect(field(f, 'reason')!.hint).toContain('sehen auch andere Gäste')
 
   const good: AnswerValues = {
     answer: 'yes', phone: '0151 1', diet: 'Vegetarisch', allergies: 'Laktose', [menu]: 'Pilze', alcohol: 'false', bring: [salad.id], wichteln: ['join'], item: 'Kuchen', custom_0: 'ja', custom_1: '',
